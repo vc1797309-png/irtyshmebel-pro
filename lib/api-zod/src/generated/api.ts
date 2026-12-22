@@ -4505,6 +4505,9 @@ export const GetFurnitureMaterialsResponseItem = zod.object({
   "unit": zod.string(),
   "pricePerUnit": zod.int(),
   "stock": zod.number(),
+  "minimumStock": zod.number(),
+  "reservedStock": zod.number(),
+  "freeStock": zod.number(),
   "texture": zod.string(),
   "durability": zod.string(),
   "available": zod.boolean(),
@@ -4527,11 +4530,14 @@ export const updateFurnitureMaterialBodyPricePerUnitMin = 0;
 
 export const updateFurnitureMaterialBodyStockMin = 0;
 
+export const updateFurnitureMaterialBodyMinimumStockMin = 0;
+
 
 
 export const UpdateFurnitureMaterialBody = zod.object({
   "pricePerUnit": zod.int().min(updateFurnitureMaterialBodyPricePerUnitMin).optional(),
   "stock": zod.number().min(updateFurnitureMaterialBodyStockMin).optional(),
+  "minimumStock": zod.number().min(updateFurnitureMaterialBodyMinimumStockMin).optional(),
   "available": zod.boolean().optional()
 })
 
@@ -4543,6 +4549,9 @@ export const UpdateFurnitureMaterialResponse = zod.object({
   "unit": zod.string(),
   "pricePerUnit": zod.int(),
   "stock": zod.number(),
+  "minimumStock": zod.number(),
+  "reservedStock": zod.number(),
+  "freeStock": zod.number(),
   "texture": zod.string(),
   "durability": zod.string(),
   "available": zod.boolean(),
@@ -4597,7 +4606,7 @@ export const GetFurnitureProjectsResponse = zod.array(GetFurnitureProjectsRespon
  * @summary List orders for the demonstration CRM
  */
 export const GetFurnitureOrdersQueryParams = zod.object({
-  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed']).optional()
+  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed', 'cancelled']).optional()
 })
 
 export const getFurnitureOrdersResponseConfigurationWidthMmMin = 600;
@@ -4608,6 +4617,26 @@ export const getFurnitureOrdersResponseConfigurationDepthMmMax = 6000;
 
 
 export const getFurnitureOrdersResponseItemsItemUnitPriceMin = 0;
+
+export const getFurnitureOrdersResponsePrepaymentAmountMin = 0;
+
+export const getFurnitureOrdersResponseMeasurementFloorMax = 100;
+
+export const getFurnitureOrdersResponseMeasurementNotesMax = 1000;
+
+export const getFurnitureOrdersResponsePartsItemNameMax = 100;
+
+export const getFurnitureOrdersResponsePartsItemWidthMmMax = 2800;
+
+export const getFurnitureOrdersResponsePartsItemHeightMmMax = 2070;
+
+export const getFurnitureOrdersResponsePartsItemQuantityMax = 200;
+
+export const getFurnitureOrdersResponseLaborItemQuantityMin = 0;
+
+export const getFurnitureOrdersResponseLaborItemRatePerUnitMin = 0;
+
+export const getFurnitureOrdersResponseLaborItemAmountMin = 0;
 
 
 
@@ -4622,7 +4651,7 @@ export const GetFurnitureOrdersResponseItem = zod.object({
   "productName": zod.string(),
   "summary": zod.string(),
   "totalPrice": zod.int(),
-  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed']),
+  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed', 'cancelled']),
   "configuration": zod.object({
   "layout": zod.enum(['straight', 'corner', 'u-shaped', 'island', 'wardrobe']),
   "widthMm": zod.int().min(getFurnitureOrdersResponseConfigurationWidthMmMin).max(getFurnitureOrdersResponseConfigurationWidthMmMax),
@@ -4638,6 +4667,45 @@ export const GetFurnitureOrdersResponseItem = zod.object({
   "unitPrice": zod.int().min(getFurnitureOrdersResponseItemsItemUnitPriceMin)
 })),
   "note": zod.string(),
+  "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "prepaymentAmount": zod.int().min(getFurnitureOrdersResponsePrepaymentAmountMin),
+  "technicianComment": zod.string(),
+  "measurement": zod.object({
+  "corners90": zod.boolean(),
+  "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
+  "gasRiser": zod.boolean(),
+  "waterOutlets": zod.boolean(),
+  "ventilation": zod.boolean(),
+  "floor": zod.int().min(1).max(getFurnitureOrdersResponseMeasurementFloorMax).nullable(),
+  "freightElevator": zod.boolean(),
+  "notes": zod.string().max(getFurnitureOrdersResponseMeasurementNotesMax)
+}),
+  "parts": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(1).max(getFurnitureOrdersResponsePartsItemNameMax),
+  "widthMm": zod.int().min(1).max(getFurnitureOrdersResponsePartsItemWidthMmMax),
+  "heightMm": zod.int().min(1).max(getFurnitureOrdersResponsePartsItemHeightMmMax),
+  "quantity": zod.int().min(1).max(getFurnitureOrdersResponsePartsItemQuantityMax),
+  "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
+  "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
+  "canRotate": zod.boolean()
+})),
+  "claims": zod.array(zod.object({
+  "id": zod.string(),
+  "partName": zod.string(),
+  "reason": zod.string(),
+  "status": zod.enum(['open', 'resolved']),
+  "createdAt": zod.coerce.date()
+})),
+  "labor": zod.array(zod.object({
+  "id": zod.string(),
+  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "master": zod.string(),
+  "quantity": zod.number().min(getFurnitureOrdersResponseLaborItemQuantityMin),
+  "ratePerUnit": zod.int().min(getFurnitureOrdersResponseLaborItemRatePerUnitMin),
+  "amount": zod.int().min(getFurnitureOrdersResponseLaborItemAmountMin)
+})),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -4714,6 +4782,26 @@ export const createFurnitureOrderResponseConfigurationDepthMmMax = 6000;
 
 export const createFurnitureOrderResponseItemsItemUnitPriceMin = 0;
 
+export const createFurnitureOrderResponsePrepaymentAmountMin = 0;
+
+export const createFurnitureOrderResponseMeasurementFloorMax = 100;
+
+export const createFurnitureOrderResponseMeasurementNotesMax = 1000;
+
+export const createFurnitureOrderResponsePartsItemNameMax = 100;
+
+export const createFurnitureOrderResponsePartsItemWidthMmMax = 2800;
+
+export const createFurnitureOrderResponsePartsItemHeightMmMax = 2070;
+
+export const createFurnitureOrderResponsePartsItemQuantityMax = 200;
+
+export const createFurnitureOrderResponseLaborItemQuantityMin = 0;
+
+export const createFurnitureOrderResponseLaborItemRatePerUnitMin = 0;
+
+export const createFurnitureOrderResponseLaborItemAmountMin = 0;
+
 
 
 export const CreateFurnitureOrderResponse = zod.object({
@@ -4727,7 +4815,7 @@ export const CreateFurnitureOrderResponse = zod.object({
   "productName": zod.string(),
   "summary": zod.string(),
   "totalPrice": zod.int(),
-  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed']),
+  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed', 'cancelled']),
   "configuration": zod.object({
   "layout": zod.enum(['straight', 'corner', 'u-shaped', 'island', 'wardrobe']),
   "widthMm": zod.int().min(createFurnitureOrderResponseConfigurationWidthMmMin).max(createFurnitureOrderResponseConfigurationWidthMmMax),
@@ -4743,6 +4831,45 @@ export const CreateFurnitureOrderResponse = zod.object({
   "unitPrice": zod.int().min(createFurnitureOrderResponseItemsItemUnitPriceMin)
 })),
   "note": zod.string(),
+  "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "prepaymentAmount": zod.int().min(createFurnitureOrderResponsePrepaymentAmountMin),
+  "technicianComment": zod.string(),
+  "measurement": zod.object({
+  "corners90": zod.boolean(),
+  "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
+  "gasRiser": zod.boolean(),
+  "waterOutlets": zod.boolean(),
+  "ventilation": zod.boolean(),
+  "floor": zod.int().min(1).max(createFurnitureOrderResponseMeasurementFloorMax).nullable(),
+  "freightElevator": zod.boolean(),
+  "notes": zod.string().max(createFurnitureOrderResponseMeasurementNotesMax)
+}),
+  "parts": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(1).max(createFurnitureOrderResponsePartsItemNameMax),
+  "widthMm": zod.int().min(1).max(createFurnitureOrderResponsePartsItemWidthMmMax),
+  "heightMm": zod.int().min(1).max(createFurnitureOrderResponsePartsItemHeightMmMax),
+  "quantity": zod.int().min(1).max(createFurnitureOrderResponsePartsItemQuantityMax),
+  "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
+  "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
+  "canRotate": zod.boolean()
+})),
+  "claims": zod.array(zod.object({
+  "id": zod.string(),
+  "partName": zod.string(),
+  "reason": zod.string(),
+  "status": zod.enum(['open', 'resolved']),
+  "createdAt": zod.coerce.date()
+})),
+  "labor": zod.array(zod.object({
+  "id": zod.string(),
+  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "master": zod.string(),
+  "quantity": zod.number().min(createFurnitureOrderResponseLaborItemQuantityMin),
+  "ratePerUnit": zod.int().min(createFurnitureOrderResponseLaborItemRatePerUnitMin),
+  "amount": zod.int().min(createFurnitureOrderResponseLaborItemAmountMin)
+})),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -4767,6 +4894,26 @@ export const getFurnitureOrderResponseConfigurationDepthMmMax = 6000;
 
 export const getFurnitureOrderResponseItemsItemUnitPriceMin = 0;
 
+export const getFurnitureOrderResponsePrepaymentAmountMin = 0;
+
+export const getFurnitureOrderResponseMeasurementFloorMax = 100;
+
+export const getFurnitureOrderResponseMeasurementNotesMax = 1000;
+
+export const getFurnitureOrderResponsePartsItemNameMax = 100;
+
+export const getFurnitureOrderResponsePartsItemWidthMmMax = 2800;
+
+export const getFurnitureOrderResponsePartsItemHeightMmMax = 2070;
+
+export const getFurnitureOrderResponsePartsItemQuantityMax = 200;
+
+export const getFurnitureOrderResponseLaborItemQuantityMin = 0;
+
+export const getFurnitureOrderResponseLaborItemRatePerUnitMin = 0;
+
+export const getFurnitureOrderResponseLaborItemAmountMin = 0;
+
 
 
 export const GetFurnitureOrderResponse = zod.object({
@@ -4780,7 +4927,7 @@ export const GetFurnitureOrderResponse = zod.object({
   "productName": zod.string(),
   "summary": zod.string(),
   "totalPrice": zod.int(),
-  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed']),
+  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed', 'cancelled']),
   "configuration": zod.object({
   "layout": zod.enum(['straight', 'corner', 'u-shaped', 'island', 'wardrobe']),
   "widthMm": zod.int().min(getFurnitureOrderResponseConfigurationWidthMmMin).max(getFurnitureOrderResponseConfigurationWidthMmMax),
@@ -4796,6 +4943,45 @@ export const GetFurnitureOrderResponse = zod.object({
   "unitPrice": zod.int().min(getFurnitureOrderResponseItemsItemUnitPriceMin)
 })),
   "note": zod.string(),
+  "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "prepaymentAmount": zod.int().min(getFurnitureOrderResponsePrepaymentAmountMin),
+  "technicianComment": zod.string(),
+  "measurement": zod.object({
+  "corners90": zod.boolean(),
+  "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
+  "gasRiser": zod.boolean(),
+  "waterOutlets": zod.boolean(),
+  "ventilation": zod.boolean(),
+  "floor": zod.int().min(1).max(getFurnitureOrderResponseMeasurementFloorMax).nullable(),
+  "freightElevator": zod.boolean(),
+  "notes": zod.string().max(getFurnitureOrderResponseMeasurementNotesMax)
+}),
+  "parts": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(1).max(getFurnitureOrderResponsePartsItemNameMax),
+  "widthMm": zod.int().min(1).max(getFurnitureOrderResponsePartsItemWidthMmMax),
+  "heightMm": zod.int().min(1).max(getFurnitureOrderResponsePartsItemHeightMmMax),
+  "quantity": zod.int().min(1).max(getFurnitureOrderResponsePartsItemQuantityMax),
+  "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
+  "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
+  "canRotate": zod.boolean()
+})),
+  "claims": zod.array(zod.object({
+  "id": zod.string(),
+  "partName": zod.string(),
+  "reason": zod.string(),
+  "status": zod.enum(['open', 'resolved']),
+  "createdAt": zod.coerce.date()
+})),
+  "labor": zod.array(zod.object({
+  "id": zod.string(),
+  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "master": zod.string(),
+  "quantity": zod.number().min(getFurnitureOrderResponseLaborItemQuantityMin),
+  "ratePerUnit": zod.int().min(getFurnitureOrderResponseLaborItemRatePerUnitMin),
+  "amount": zod.int().min(getFurnitureOrderResponseLaborItemAmountMin)
+})),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -4816,7 +5002,7 @@ export const updateFurnitureOrderBodyNoteMax = 1000;
 
 
 export const UpdateFurnitureOrderBody = zod.object({
-  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed']),
+  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed', 'cancelled']),
   "note": zod.string().max(updateFurnitureOrderBodyNoteMax).optional()
 })
 
@@ -4828,6 +5014,26 @@ export const updateFurnitureOrderResponseConfigurationDepthMmMax = 6000;
 
 
 export const updateFurnitureOrderResponseItemsItemUnitPriceMin = 0;
+
+export const updateFurnitureOrderResponsePrepaymentAmountMin = 0;
+
+export const updateFurnitureOrderResponseMeasurementFloorMax = 100;
+
+export const updateFurnitureOrderResponseMeasurementNotesMax = 1000;
+
+export const updateFurnitureOrderResponsePartsItemNameMax = 100;
+
+export const updateFurnitureOrderResponsePartsItemWidthMmMax = 2800;
+
+export const updateFurnitureOrderResponsePartsItemHeightMmMax = 2070;
+
+export const updateFurnitureOrderResponsePartsItemQuantityMax = 200;
+
+export const updateFurnitureOrderResponseLaborItemQuantityMin = 0;
+
+export const updateFurnitureOrderResponseLaborItemRatePerUnitMin = 0;
+
+export const updateFurnitureOrderResponseLaborItemAmountMin = 0;
 
 
 
@@ -4842,7 +5048,7 @@ export const UpdateFurnitureOrderResponse = zod.object({
   "productName": zod.string(),
   "summary": zod.string(),
   "totalPrice": zod.int(),
-  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed']),
+  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed', 'cancelled']),
   "configuration": zod.object({
   "layout": zod.enum(['straight', 'corner', 'u-shaped', 'island', 'wardrobe']),
   "widthMm": zod.int().min(updateFurnitureOrderResponseConfigurationWidthMmMin).max(updateFurnitureOrderResponseConfigurationWidthMmMax),
@@ -4858,6 +5064,45 @@ export const UpdateFurnitureOrderResponse = zod.object({
   "unitPrice": zod.int().min(updateFurnitureOrderResponseItemsItemUnitPriceMin)
 })),
   "note": zod.string(),
+  "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "prepaymentAmount": zod.int().min(updateFurnitureOrderResponsePrepaymentAmountMin),
+  "technicianComment": zod.string(),
+  "measurement": zod.object({
+  "corners90": zod.boolean(),
+  "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
+  "gasRiser": zod.boolean(),
+  "waterOutlets": zod.boolean(),
+  "ventilation": zod.boolean(),
+  "floor": zod.int().min(1).max(updateFurnitureOrderResponseMeasurementFloorMax).nullable(),
+  "freightElevator": zod.boolean(),
+  "notes": zod.string().max(updateFurnitureOrderResponseMeasurementNotesMax)
+}),
+  "parts": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(1).max(updateFurnitureOrderResponsePartsItemNameMax),
+  "widthMm": zod.int().min(1).max(updateFurnitureOrderResponsePartsItemWidthMmMax),
+  "heightMm": zod.int().min(1).max(updateFurnitureOrderResponsePartsItemHeightMmMax),
+  "quantity": zod.int().min(1).max(updateFurnitureOrderResponsePartsItemQuantityMax),
+  "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
+  "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
+  "canRotate": zod.boolean()
+})),
+  "claims": zod.array(zod.object({
+  "id": zod.string(),
+  "partName": zod.string(),
+  "reason": zod.string(),
+  "status": zod.enum(['open', 'resolved']),
+  "createdAt": zod.coerce.date()
+})),
+  "labor": zod.array(zod.object({
+  "id": zod.string(),
+  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "master": zod.string(),
+  "quantity": zod.number().min(updateFurnitureOrderResponseLaborItemQuantityMin),
+  "ratePerUnit": zod.int().min(updateFurnitureOrderResponseLaborItemRatePerUnitMin),
+  "amount": zod.int().min(updateFurnitureOrderResponseLaborItemAmountMin)
+})),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 })
@@ -4873,6 +5118,460 @@ export const GetFurnitureDashboardResponse = zod.object({
   "completedOrders": zod.int(),
   "totalValue": zod.int(),
   "lowStockMaterials": zod.int()
+})
+
+
+/**
+ * @summary Report persistent or in-memory demo storage
+ */
+export const GetFurnitureRuntimeResponse = zod.object({
+  "storageMode": zod.enum(['postgres', 'demo-memory']),
+  "persistent": zod.boolean(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Read customer-safe order progress by contract number
+ */
+export const trackFurnitureOrderQueryContractNumberMin = 6;
+export const trackFurnitureOrderQueryContractNumberMax = 40;
+
+
+
+export const TrackFurnitureOrderQueryParams = zod.object({
+  "contractNumber": zod.coerce.string().min(trackFurnitureOrderQueryContractNumberMin).max(trackFurnitureOrderQueryContractNumberMax)
+})
+
+export const TrackFurnitureOrderResponse = zod.object({
+  "orderNumber": zod.string(),
+  "productName": zod.string(),
+  "summary": zod.string(),
+  "totalPrice": zod.int(),
+  "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed', 'cancelled']),
+  "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "prepaymentAmount": zod.int(),
+  "balanceAmount": zod.int(),
+  "technicianComment": zod.string(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Read demonstration workshop and cost analytics
+ */
+export const GetFurnitureAnalyticsResponse = zod.object({
+  "monthlyRevenue": zod.int(),
+  "averageMarginPercent": zod.number(),
+  "cuttingLoadPercent": zod.number(),
+  "reservedStockValue": zod.int(),
+  "orderCosts": zod.array(zod.object({
+  "orderId": zod.int(),
+  "orderNumber": zod.string(),
+  "materials": zod.int(),
+  "hardware": zod.int(),
+  "piecework": zod.int(),
+  "factoryProfit": zod.int(),
+  "marginPercent": zod.number()
+}))
+})
+
+
+/**
+ * @summary List editable demonstration piecework rates
+ */
+export const getFurnitureLaborRatesResponseRatePerUnitMin = 0;
+
+
+
+export const GetFurnitureLaborRatesResponseItem = zod.object({
+  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "master": zod.string(),
+  "unit": zod.string(),
+  "ratePerUnit": zod.int().min(getFurnitureLaborRatesResponseRatePerUnitMin),
+  "updatedAt": zod.coerce.date()
+})
+export const GetFurnitureLaborRatesResponse = zod.array(GetFurnitureLaborRatesResponseItem)
+
+
+/**
+ * @summary Update a demonstration piecework rate
+ */
+export const UpdateFurnitureLaborRateParams = zod.object({
+  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation'])
+})
+
+export const updateFurnitureLaborRateBodyMasterMax = 80;
+
+export const updateFurnitureLaborRateBodyRatePerUnitMin = 0;
+
+
+
+export const UpdateFurnitureLaborRateBody = zod.object({
+  "master": zod.string().min(1).max(updateFurnitureLaborRateBodyMasterMax).optional(),
+  "ratePerUnit": zod.int().min(updateFurnitureLaborRateBodyRatePerUnitMin).optional()
+})
+
+export const updateFurnitureLaborRateResponseRatePerUnitMin = 0;
+
+
+
+export const UpdateFurnitureLaborRateResponse = zod.object({
+  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "master": zod.string(),
+  "unit": zod.string(),
+  "ratePerUnit": zod.int().min(updateFurnitureLaborRateResponseRatePerUnitMin),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Read production progress and payment summary
+ */
+
+
+
+export const GetFurnitureProductionParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const GetFurnitureProductionResponse = zod.object({
+  "orderId": zod.int(),
+  "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "prepaymentAmount": zod.int(),
+  "balanceAmount": zod.int(),
+  "technicianComment": zod.string()
+})
+
+
+/**
+ * @summary Update production stage, install date and technician comment
+ */
+
+
+
+export const UpdateFurnitureProductionParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const updateFurnitureProductionBodyPrepaymentAmountMin = 0;
+
+export const updateFurnitureProductionBodyTechnicianCommentMax = 1000;
+
+
+
+export const UpdateFurnitureProductionBody = zod.object({
+  "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']).optional(),
+  "plannedInstallDate": zod.coerce.date().nullish(),
+  "prepaymentAmount": zod.int().min(updateFurnitureProductionBodyPrepaymentAmountMin).optional(),
+  "technicianComment": zod.string().max(updateFurnitureProductionBodyTechnicianCommentMax).optional()
+})
+
+export const UpdateFurnitureProductionResponse = zod.object({
+  "orderId": zod.int(),
+  "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "prepaymentAmount": zod.int(),
+  "balanceAmount": zod.int(),
+  "technicianComment": zod.string()
+})
+
+
+/**
+ * @summary Read or generate a demonstration parts list
+ */
+
+
+
+export const GetFurnitureOrderPartsParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const getFurnitureOrderPartsResponseNameMax = 100;
+
+export const getFurnitureOrderPartsResponseWidthMmMax = 2800;
+
+export const getFurnitureOrderPartsResponseHeightMmMax = 2070;
+
+export const getFurnitureOrderPartsResponseQuantityMax = 200;
+
+
+
+export const GetFurnitureOrderPartsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(1).max(getFurnitureOrderPartsResponseNameMax),
+  "widthMm": zod.int().min(1).max(getFurnitureOrderPartsResponseWidthMmMax),
+  "heightMm": zod.int().min(1).max(getFurnitureOrderPartsResponseHeightMmMax),
+  "quantity": zod.int().min(1).max(getFurnitureOrderPartsResponseQuantityMax),
+  "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
+  "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
+  "canRotate": zod.boolean()
+})
+export const GetFurnitureOrderPartsResponse = zod.array(GetFurnitureOrderPartsResponseItem)
+
+
+/**
+ * @summary Save the order parts list
+ */
+
+
+
+export const SaveFurnitureOrderPartsParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const saveFurnitureOrderPartsBodyPartsItemNameMax = 100;
+
+export const saveFurnitureOrderPartsBodyPartsItemWidthMmMax = 2800;
+
+export const saveFurnitureOrderPartsBodyPartsItemHeightMmMax = 2070;
+
+export const saveFurnitureOrderPartsBodyPartsItemQuantityMax = 200;
+
+export const saveFurnitureOrderPartsBodyPartsMax = 100;
+
+
+
+export const SaveFurnitureOrderPartsBody = zod.object({
+  "parts": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(1).max(saveFurnitureOrderPartsBodyPartsItemNameMax),
+  "widthMm": zod.int().min(1).max(saveFurnitureOrderPartsBodyPartsItemWidthMmMax),
+  "heightMm": zod.int().min(1).max(saveFurnitureOrderPartsBodyPartsItemHeightMmMax),
+  "quantity": zod.int().min(1).max(saveFurnitureOrderPartsBodyPartsItemQuantityMax),
+  "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
+  "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
+  "canRotate": zod.boolean()
+})).max(saveFurnitureOrderPartsBodyPartsMax)
+})
+
+export const saveFurnitureOrderPartsResponseNameMax = 100;
+
+export const saveFurnitureOrderPartsResponseWidthMmMax = 2800;
+
+export const saveFurnitureOrderPartsResponseHeightMmMax = 2070;
+
+export const saveFurnitureOrderPartsResponseQuantityMax = 200;
+
+
+
+export const SaveFurnitureOrderPartsResponseItem = zod.object({
+  "id": zod.string(),
+  "name": zod.string().min(1).max(saveFurnitureOrderPartsResponseNameMax),
+  "widthMm": zod.int().min(1).max(saveFurnitureOrderPartsResponseWidthMmMax),
+  "heightMm": zod.int().min(1).max(saveFurnitureOrderPartsResponseHeightMmMax),
+  "quantity": zod.int().min(1).max(saveFurnitureOrderPartsResponseQuantityMax),
+  "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
+  "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
+  "canRotate": zod.boolean()
+})
+export const SaveFurnitureOrderPartsResponse = zod.array(SaveFurnitureOrderPartsResponseItem)
+
+
+/**
+ * @summary Calculate a demonstration sheet cutting layout
+ */
+
+
+
+export const GetFurnitureCutPlanParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const GetFurnitureCutPlanResponse = zod.object({
+  "sheetWidthMm": zod.int(),
+  "sheetHeightMm": zod.int(),
+  "sheetCount": zod.int(),
+  "partAreaMm2": zod.int(),
+  "wasteAreaMm2": zod.int(),
+  "utilizationPercent": zod.number(),
+  "placements": zod.array(zod.object({
+  "partId": zod.string(),
+  "name": zod.string(),
+  "sheet": zod.int(),
+  "x": zod.int(),
+  "y": zod.int(),
+  "widthMm": zod.int(),
+  "heightMm": zod.int(),
+  "rotated": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Read the order measurement checklist
+ */
+
+
+
+export const GetFurnitureMeasurementParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const getFurnitureMeasurementResponseFloorMax = 100;
+
+export const getFurnitureMeasurementResponseNotesMax = 1000;
+
+
+
+export const GetFurnitureMeasurementResponse = zod.object({
+  "corners90": zod.boolean(),
+  "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
+  "gasRiser": zod.boolean(),
+  "waterOutlets": zod.boolean(),
+  "ventilation": zod.boolean(),
+  "floor": zod.int().min(1).max(getFurnitureMeasurementResponseFloorMax).nullable(),
+  "freightElevator": zod.boolean(),
+  "notes": zod.string().max(getFurnitureMeasurementResponseNotesMax)
+})
+
+
+/**
+ * @summary Save the order measurement checklist
+ */
+
+
+
+export const SaveFurnitureMeasurementParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const saveFurnitureMeasurementBodyOneFloorMax = 100;
+
+export const saveFurnitureMeasurementBodyOneNotesMax = 1000;
+
+
+
+export const SaveFurnitureMeasurementBody = zod.object({
+  "corners90": zod.boolean(),
+  "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
+  "gasRiser": zod.boolean(),
+  "waterOutlets": zod.boolean(),
+  "ventilation": zod.boolean(),
+  "floor": zod.int().min(1).max(saveFurnitureMeasurementBodyOneFloorMax).nullable(),
+  "freightElevator": zod.boolean(),
+  "notes": zod.string().max(saveFurnitureMeasurementBodyOneNotesMax)
+})
+
+export const saveFurnitureMeasurementResponseFloorMax = 100;
+
+export const saveFurnitureMeasurementResponseNotesMax = 1000;
+
+
+
+export const SaveFurnitureMeasurementResponse = zod.object({
+  "corners90": zod.boolean(),
+  "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
+  "gasRiser": zod.boolean(),
+  "waterOutlets": zod.boolean(),
+  "ventilation": zod.boolean(),
+  "floor": zod.int().min(1).max(saveFurnitureMeasurementResponseFloorMax).nullable(),
+  "freightElevator": zod.boolean(),
+  "notes": zod.string().max(saveFurnitureMeasurementResponseNotesMax)
+})
+
+
+/**
+ * @summary Create an urgent demonstration rework or claim
+ */
+
+
+
+export const CreateFurnitureClaimParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const createFurnitureClaimBodyPartNameMax = 100;
+
+export const createFurnitureClaimBodyReasonMin = 4;
+export const createFurnitureClaimBodyReasonMax = 500;
+
+
+
+export const CreateFurnitureClaimBody = zod.object({
+  "partName": zod.string().min(1).max(createFurnitureClaimBodyPartNameMax),
+  "reason": zod.string().min(createFurnitureClaimBodyReasonMin).max(createFurnitureClaimBodyReasonMax)
+})
+
+export const CreateFurnitureClaimResponse = zod.object({
+  "id": zod.string(),
+  "partName": zod.string(),
+  "reason": zod.string(),
+  "status": zod.enum(['open', 'resolved']),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Calculate piecework labor for an order
+ */
+
+
+
+export const GetFurnitureOrderLaborParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const getFurnitureOrderLaborResponseQuantityMin = 0;
+
+export const getFurnitureOrderLaborResponseRatePerUnitMin = 0;
+
+export const getFurnitureOrderLaborResponseAmountMin = 0;
+
+
+
+export const GetFurnitureOrderLaborResponseItem = zod.object({
+  "id": zod.string(),
+  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "master": zod.string(),
+  "quantity": zod.number().min(getFurnitureOrderLaborResponseQuantityMin),
+  "ratePerUnit": zod.int().min(getFurnitureOrderLaborResponseRatePerUnitMin),
+  "amount": zod.int().min(getFurnitureOrderLaborResponseAmountMin)
+})
+export const GetFurnitureOrderLaborResponse = zod.array(GetFurnitureOrderLaborResponseItem)
+
+
+/**
+ * @summary List supplier request drafts
+ */
+export const GetFurnitureSupplierRequestsResponseItem = zod.object({
+  "id": zod.int(),
+  "materialId": zod.int(),
+  "materialName": zod.string(),
+  "quantity": zod.number(),
+  "note": zod.string(),
+  "state": zod.enum(['draft']),
+  "createdAt": zod.coerce.date()
+})
+export const GetFurnitureSupplierRequestsResponse = zod.array(GetFurnitureSupplierRequestsResponseItem)
+
+
+/**
+ * @summary Create a supplier request draft
+ */
+
+export const createFurnitureSupplierRequestBodyQuantityExclusiveMin = 0;
+
+export const createFurnitureSupplierRequestBodyNoteMax = 500;
+
+
+
+export const CreateFurnitureSupplierRequestBody = zod.object({
+  "materialId": zod.int().min(1),
+  "quantity": zod.number().gt(createFurnitureSupplierRequestBodyQuantityExclusiveMin),
+  "note": zod.string().max(createFurnitureSupplierRequestBodyNoteMax).optional()
+})
+
+export const CreateFurnitureSupplierRequestResponse = zod.object({
+  "id": zod.int(),
+  "materialId": zod.int(),
+  "materialName": zod.string(),
+  "quantity": zod.number(),
+  "note": zod.string(),
+  "state": zod.enum(['draft']),
+  "createdAt": zod.coerce.date()
 })
 
 

@@ -5,10 +5,15 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { FurnitureClaim } from './furnitureClaim';
+import type { FurnitureLaborLine } from './furnitureLaborLine';
+import type { FurnitureMeasurement } from './furnitureMeasurement';
 import type { FurnitureOrderConfiguration } from './furnitureOrderConfiguration';
 import type { FurnitureOrderItem } from './furnitureOrderItem';
 import type { FurnitureOrderKind } from './furnitureOrderKind';
 import type { FurnitureOrderStatus } from './furnitureOrderStatus';
+import type { FurniturePart } from './furniturePart';
+import type { FurnitureProductionStage } from './furnitureProductionStage';
 
 export interface FurnitureOrder {
   id: number;
@@ -26,6 +31,16 @@ export interface FurnitureOrder {
   configuration: FurnitureOrderConfiguration;
   items: FurnitureOrderItem[];
   note: string;
+  productionStage: FurnitureProductionStage;
+  /** @nullable */
+  plannedInstallDate: Date | null;
+  /** @minimum 0 */
+  prepaymentAmount: number;
+  technicianComment: string;
+  measurement: FurnitureMeasurement;
+  parts: FurniturePart[];
+  claims: FurnitureClaim[];
+  labor: FurnitureLaborLine[];
   createdAt: Date;
   updatedAt: Date;
 }

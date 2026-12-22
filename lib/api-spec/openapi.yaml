@@ -3409,6 +3409,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
+        "409":
+          description: Insufficient free stock to reserve materials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
   /furniture/dashboard:
     get:
       operationId: getFurnitureDashboard
@@ -3421,6 +3427,313 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FurnitureDashboard"
+  /furniture/runtime:
+    get:
+      operationId: getFurnitureRuntime
+      tags: [furniture]
+      summary: Report persistent or in-memory demo storage
+      responses:
+        "200":
+          description: Runtime storage mode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FurnitureRuntime"
+  /furniture/track:
+    get:
+      operationId: trackFurnitureOrder
+      tags: [furniture]
+      summary: Read customer-safe order progress by contract number
+      parameters:
+        - name: contractNumber
+          in: query
+          required: true
+          schema: { type: string, minLength: 6, maxLength: 40 }
+      responses:
+        "200":
+          description: Customer-safe tracking details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FurnitureOrderTracking"
+        "404":
+          description: Contract was not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: Too many tracking requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+  /furniture/analytics:
+    get:
+      operationId: getFurnitureAnalytics
+      tags: [furniture]
+      summary: Read demonstration workshop and cost analytics
+      responses:
+        "200":
+          description: Workshop KPI and order cost breakdown
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FurnitureAnalytics"
+  /furniture/labor-rates:
+    get:
+      operationId: getFurnitureLaborRates
+      tags: [furniture]
+      summary: List editable demonstration piecework rates
+      responses:
+        "200":
+          description: Current workshop rates
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FurnitureLaborRate" }
+  /furniture/labor-rates/{stage}:
+    patch:
+      operationId: updateFurnitureLaborRate
+      tags: [furniture]
+      summary: Update a demonstration piecework rate
+      parameters:
+        - name: stage
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/FurnitureLaborStage" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FurnitureLaborRateUpdate" }
+      responses:
+        "200":
+          description: Updated rate
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureLaborRate" }
+        "404":
+          description: Rate was not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  /furniture/orders/{orderId}/production:
+    get:
+      operationId: getFurnitureProduction
+      tags: [furniture]
+      summary: Read production progress and payment summary
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Production data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureProduction" }
+        "404":
+          description: Order was not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+    patch:
+      operationId: updateFurnitureProduction
+      tags: [furniture]
+      summary: Update production stage, install date and technician comment
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FurnitureProductionUpdate" }
+      responses:
+        "200":
+          description: Updated production data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureProduction" }
+        "404":
+          description: Order was not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+        "409":
+          description: Insufficient free stock to move the order into production
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  /furniture/orders/{orderId}/parts:
+    get:
+      operationId: getFurnitureOrderParts
+      tags: [furniture]
+      summary: Read or generate a demonstration parts list
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Parts for the order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FurniturePart" }
+    put:
+      operationId: saveFurnitureOrderParts
+      tags: [furniture]
+      summary: Save the order parts list
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FurniturePartsInput" }
+      responses:
+        "200":
+          description: Saved parts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FurniturePart" }
+  /furniture/orders/{orderId}/cut-plan:
+    get:
+      operationId: getFurnitureCutPlan
+      tags: [furniture]
+      summary: Calculate a demonstration sheet cutting layout
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Sheet layout, waste and utilization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureCutPlan" }
+  /furniture/orders/{orderId}/measurement:
+    get:
+      operationId: getFurnitureMeasurement
+      tags: [furniture]
+      summary: Read the order measurement checklist
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Measurement checklist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureMeasurement" }
+    put:
+      operationId: saveFurnitureMeasurement
+      tags: [furniture]
+      summary: Save the order measurement checklist
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FurnitureMeasurementInput" }
+      responses:
+        "200":
+          description: Saved checklist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureMeasurement" }
+  /furniture/orders/{orderId}/claims:
+    post:
+      operationId: createFurnitureClaim
+      tags: [furniture]
+      summary: Create an urgent demonstration rework or claim
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FurnitureClaimInput" }
+      responses:
+        "201":
+          description: Created urgent claim
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureClaim" }
+        "404":
+          description: Order was not found
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  /furniture/orders/{orderId}/labor:
+    get:
+      operationId: getFurnitureOrderLabor
+      tags: [furniture]
+      summary: Calculate piecework labor for an order
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Labor costs by workshop stage
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FurnitureLaborLine" }
+  /furniture/supplier-requests:
+    get:
+      operationId: getFurnitureSupplierRequests
+      tags: [furniture]
+      summary: List supplier request drafts
+      responses:
+        "200":
+          description: Draft requests only; nothing is sent externally
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FurnitureSupplierRequest" }
+    post:
+      operationId: createFurnitureSupplierRequest
+      tags: [furniture]
+      summary: Create a supplier request draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FurnitureSupplierRequestInput" }
+      responses:
+        "201":
+          description: Saved draft request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureSupplierRequest" }
 components:
   schemas:
     HealthStatus:
@@ -5552,10 +5865,16 @@ components:
       enum: [custom, store]
     FurnitureOrderStatus:
       type: string
-      enum: [new, measure, workshop, assembly, delivery, completed]
+      enum: [new, measure, workshop, assembly, delivery, completed, cancelled]
+    FurnitureProductionStage:
+      type: string
+      enum: [measure_project, materials, cutting, assembly_check, delivery_install]
+    FurnitureLaborStage:
+      type: string
+      enum: [cutting, edging, assembly, installation]
     FurnitureMaterial:
       type: object
-      required: [id, name, category, brand, unit, pricePerUnit, stock, texture, durability, available, updatedAt]
+      required: [id, name, category, brand, unit, pricePerUnit, stock, minimumStock, reservedStock, freeStock, texture, durability, available, updatedAt]
       properties:
         id: { type: integer }
         name: { type: string }
@@ -5564,6 +5883,9 @@ components:
         unit: { type: string }
         pricePerUnit: { type: integer }
         stock: { type: number }
+        minimumStock: { type: number }
+        reservedStock: { type: number }
+        freeStock: { type: number }
         texture: { type: string }
         durability: { type: string }
         available: { type: boolean }
@@ -5574,6 +5896,7 @@ components:
       properties:
         pricePerUnit: { type: integer, minimum: 0 }
         stock: { type: number, minimum: 0 }
+        minimumStock: { type: number, minimum: 0 }
         available: { type: boolean }
     FurnitureProduct:
       type: object
@@ -5627,7 +5950,7 @@ components:
         unitPrice: { type: integer, minimum: 0 }
     FurnitureOrder:
       type: object
-      required: [id, orderNumber, kind, customerName, phone, district, address, productName, summary, totalPrice, status, configuration, items, note, createdAt, updatedAt]
+      required: [id, orderNumber, kind, customerName, phone, district, address, productName, summary, totalPrice, status, configuration, items, note, productionStage, plannedInstallDate, prepaymentAmount, technicianComment, measurement, parts, claims, labor, createdAt, updatedAt]
       properties:
         id: { type: integer }
         orderNumber: { type: string }
@@ -5645,6 +5968,20 @@ components:
           type: array
           items: { $ref: "#/components/schemas/FurnitureOrderItem" }
         note: { type: string }
+        productionStage: { $ref: "#/components/schemas/FurnitureProductionStage" }
+        plannedInstallDate: { type: ["string", "null"], format: date }
+        prepaymentAmount: { type: integer, minimum: 0 }
+        technicianComment: { type: string }
+        measurement: { $ref: "#/components/schemas/FurnitureMeasurement" }
+        parts:
+          type: array
+          items: { $ref: "#/components/schemas/FurniturePart" }
+        claims:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureClaim" }
+        labor:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureLaborLine" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
     FurnitureOrderInput:
@@ -5681,4 +6018,184 @@ components:
         completedOrders: { type: integer }
         totalValue: { type: integer }
         lowStockMaterials: { type: integer }
+    FurnitureRuntime:
+      type: object
+      required: [storageMode, persistent, message]
+      properties:
+        storageMode: { type: string, enum: [postgres, demo-memory] }
+        persistent: { type: boolean }
+        message: { type: string }
+    FurnitureOrderTracking:
+      type: object
+      required: [orderNumber, productName, summary, totalPrice, status, productionStage, plannedInstallDate, prepaymentAmount, balanceAmount, technicianComment, updatedAt]
+      properties:
+        orderNumber: { type: string }
+        productName: { type: string }
+        summary: { type: string }
+        totalPrice: { type: integer }
+        status: { $ref: "#/components/schemas/FurnitureOrderStatus" }
+        productionStage: { $ref: "#/components/schemas/FurnitureProductionStage" }
+        plannedInstallDate: { type: ["string", "null"], format: date }
+        prepaymentAmount: { type: integer }
+        balanceAmount: { type: integer }
+        technicianComment: { type: string }
+        updatedAt: { type: string, format: date-time }
+    FurnitureAnalytics:
+      type: object
+      required: [monthlyRevenue, averageMarginPercent, cuttingLoadPercent, reservedStockValue, orderCosts]
+      properties:
+        monthlyRevenue: { type: integer }
+        averageMarginPercent: { type: number }
+        cuttingLoadPercent: { type: number }
+        reservedStockValue: { type: integer }
+        orderCosts:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureOrderCost" }
+    FurnitureOrderCost:
+      type: object
+      required: [orderId, orderNumber, materials, hardware, piecework, factoryProfit, marginPercent]
+      properties:
+        orderId: { type: integer }
+        orderNumber: { type: string }
+        materials: { type: integer }
+        hardware: { type: integer }
+        piecework: { type: integer }
+        factoryProfit: { type: integer }
+        marginPercent: { type: number }
+    FurnitureProduction:
+      type: object
+      required: [orderId, productionStage, plannedInstallDate, prepaymentAmount, balanceAmount, technicianComment]
+      properties:
+        orderId: { type: integer }
+        productionStage: { $ref: "#/components/schemas/FurnitureProductionStage" }
+        plannedInstallDate: { type: ["string", "null"], format: date }
+        prepaymentAmount: { type: integer }
+        balanceAmount: { type: integer }
+        technicianComment: { type: string }
+    FurnitureProductionUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        productionStage: { $ref: "#/components/schemas/FurnitureProductionStage" }
+        plannedInstallDate: { type: ["string", "null"], format: date }
+        prepaymentAmount: { type: integer, minimum: 0 }
+        technicianComment: { type: string, maxLength: 1000 }
+    FurnitureMeasurement:
+      type: object
+      required: [corners90, wallMaterial, gasRiser, waterOutlets, ventilation, floor, freightElevator, notes]
+      properties:
+        corners90: { type: boolean }
+        wallMaterial: { type: string, enum: ["", concrete, brick, drywall, other] }
+        gasRiser: { type: boolean }
+        waterOutlets: { type: boolean }
+        ventilation: { type: boolean }
+        floor: { type: ["integer", "null"], minimum: 1, maximum: 100 }
+        freightElevator: { type: boolean }
+        notes: { type: string, maxLength: 1000 }
+    FurnitureMeasurementInput:
+      allOf:
+        - $ref: "#/components/schemas/FurnitureMeasurement"
+    FurniturePart:
+      type: object
+      required: [id, name, widthMm, heightMm, quantity, edgeMm, grainDirection, canRotate]
+      properties:
+        id: { type: string }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        widthMm: { type: integer, minimum: 1, maximum: 2800 }
+        heightMm: { type: integer, minimum: 1, maximum: 2070 }
+        quantity: { type: integer, minimum: 1, maximum: 200 }
+        edgeMm: { type: number, enum: [0, 0.4, 2] }
+        grainDirection: { type: string, enum: [horizontal, vertical, none] }
+        canRotate: { type: boolean }
+    FurniturePartsInput:
+      type: object
+      required: [parts]
+      properties:
+        parts:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/FurniturePart" }
+    FurnitureCutPlan:
+      type: object
+      required: [sheetWidthMm, sheetHeightMm, sheetCount, partAreaMm2, wasteAreaMm2, utilizationPercent, placements]
+      properties:
+        sheetWidthMm: { type: integer }
+        sheetHeightMm: { type: integer }
+        sheetCount: { type: integer }
+        partAreaMm2: { type: integer }
+        wasteAreaMm2: { type: integer }
+        utilizationPercent: { type: number }
+        placements:
+          type: array
+          items: { $ref: "#/components/schemas/FurniturePartPlacement" }
+    FurniturePartPlacement:
+      type: object
+      required: [partId, name, sheet, x, y, widthMm, heightMm, rotated]
+      properties:
+        partId: { type: string }
+        name: { type: string }
+        sheet: { type: integer }
+        x: { type: integer }
+        y: { type: integer }
+        widthMm: { type: integer }
+        heightMm: { type: integer }
+        rotated: { type: boolean }
+    FurnitureClaim:
+      type: object
+      required: [id, partName, reason, status, createdAt]
+      properties:
+        id: { type: string }
+        partName: { type: string }
+        reason: { type: string }
+        status: { type: string, enum: [open, resolved] }
+        createdAt: { type: string, format: date-time }
+    FurnitureClaimInput:
+      type: object
+      required: [partName, reason]
+      properties:
+        partName: { type: string, minLength: 1, maxLength: 100 }
+        reason: { type: string, minLength: 4, maxLength: 500 }
+    FurnitureLaborRate:
+      type: object
+      required: [stage, master, unit, ratePerUnit, updatedAt]
+      properties:
+        stage: { $ref: "#/components/schemas/FurnitureLaborStage" }
+        master: { type: string }
+        unit: { type: string }
+        ratePerUnit: { type: integer, minimum: 0 }
+        updatedAt: { type: string, format: date-time }
+    FurnitureLaborRateUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        master: { type: string, minLength: 1, maxLength: 80 }
+        ratePerUnit: { type: integer, minimum: 0 }
+    FurnitureLaborLine:
+      type: object
+      required: [id, stage, master, quantity, ratePerUnit, amount]
+      properties:
+        id: { type: string }
+        stage: { $ref: "#/components/schemas/FurnitureLaborStage" }
+        master: { type: string }
+        quantity: { type: number, minimum: 0 }
+        ratePerUnit: { type: integer, minimum: 0 }
+        amount: { type: integer, minimum: 0 }
+    FurnitureSupplierRequest:
+      type: object
+      required: [id, materialId, materialName, quantity, note, state, createdAt]
+      properties:
+        id: { type: integer }
+        materialId: { type: integer }
+        materialName: { type: string }
+        quantity: { type: number }
+        note: { type: string }
+        state: { type: string, enum: [draft] }
+        createdAt: { type: string, format: date-time }
+    FurnitureSupplierRequestInput:
+      type: object
+      required: [materialId, quantity]
+      properties:
+        materialId: { type: integer, minimum: 1 }
+        quantity: { type: number, exclusiveMinimum: 0 }
+        note: { type: string, maxLength: 500 }
 

@@ -30,13 +30,19 @@ import {
   UpdateFurnitureOrderResponse,
 } from "@workspace/api-zod";
 import {
+  databaseMode,
   db,
+  ensureFurnitureSchema,
+  furnitureLaborRatesTable,
   furnitureMaterialsTable,
+  furnitureMaterialReservationsTable,
   furnitureOrdersTable,
   furnitureProductsTable,
   furnitureProjectsTable,
   type FurnitureMaterial,
   type FurnitureOrder,
+  type FurnitureProductionStage,
+  type FurnitureOrderStatus,
 } from "@workspace/db";
 import { Router, type IRouter } from "express";
 
@@ -200,9 +206,13 @@ const seedOrders: Array<{
   configuration: FurnitureOrder["configuration"];
   items: FurnitureOrder["items"];
   note: string;
+  productionStage: FurnitureProductionStage;
+  plannedInstallDate: string | null;
+  prepaymentAmount: number;
+  technicianComment: string;
 }> = [
   {
-    orderNumber: "IM-DEMO-101",
+    orderNumber: "ИМ-2026-041",
     kind: "custom",
     customerName: "Марина К.",
     phone: "+7 900 000-01-01",
@@ -222,9 +232,13 @@ const seedOrders: Array<{
     },
     items: [],
     note: "Демонстрационные данные",
+    productionStage: "measure_project",
+    plannedInstallDate: "2026-12-30",
+    prepaymentAmount: 171000,
+    technicianComment: "Замер согласован, проект кухни готовится к утверждению.",
   },
   {
-    orderNumber: "IM-DEMO-102",
+    orderNumber: "ИМ-2026-042",
     kind: "custom",
     customerName: "Алексей П.",
     phone: "+7 900 000-01-02",
@@ -244,9 +258,13 @@ const seedOrders: Array<{
     },
     items: [],
     note: "Демонстрационные данные",
+    productionStage: "cutting",
+    plannedInstallDate: "2026-12-27",
+    prepaymentAmount: 87000,
+    technicianComment: "Детали переданы на раскрой. Фасады проверены по карте.",
   },
   {
-    orderNumber: "IM-DEMO-103",
+    orderNumber: "ИМ-2026-043",
     kind: "store",
     customerName: "Елена С.",
     phone: "+7 900 000-01-03",
@@ -266,16 +284,163 @@ const seedOrders: Array<{
     },
     items: [{ productId: 3, name: "Прихожая «Лофт-55»", quantity: 1, unitPrice: 74900 }],
     note: "Демонстрационные данные",
+    productionStage: "delivery_install",
+    plannedInstallDate: "2026-12-24",
+    prepaymentAmount: 37450,
+    technicianComment: "Доставка и монтаж в Омске запланированы на завтра.",
   },
 ];
 
-async function ensureFurnitureSeeds(): Promise<void> {
+export async function ensureFurnitureSeeds(): Promise<void> {
+  await ensureFurnitureSchema();
   await Promise.all([
     db.insert(furnitureMaterialsTable).values(seedMaterials).onConflictDoNothing(),
     db.insert(furnitureProductsTable).values(seedProducts).onConflictDoNothing(),
     db.insert(furnitureProjectsTable).values(seedProjects).onConflictDoNothing(),
     db.insert(furnitureOrdersTable).values(seedOrders).onConflictDoNothing(),
   ]);
+  if (databaseMode === "demo-memory") {
+    await db.insert(furnitureLaborRatesTable).values([
+      { stage: "cutting", master: "Александр", unit: "м²", ratePerUnit: 420 },
+      { stage: "edging", master: "Дмитрий", unit: "пог. м", ratePerUnit: 85 },
+      { stage: "assembly", master: "Сергей", unit: "операция", ratePerUnit: 1200 },
+      { stage: "installation", master: "Бригада 1", unit: "выезд", ratePerUnit: 4500 },
+    ]).onConflictDoNothing();
+  }
+  const [sampleWorkshopOrder] = await db
+    .select({ id: furnitureOrdersTable.id })
+    .from(furnitureOrdersTable)
+    .where(and(
+      eq(furnitureOrdersTable.orderNumber, "ИМ-2026-042"),
+      eq(furnitureOrdersTable.status, "workshop"),
+    ))
+    .limit(1);
+  if (sampleWorkshopOrder) {
+    await updateFurnitureOrderStage(sampleWorkshopOrder.id, "workshop");
+  }
+}
+
+function quantityForMaterial(order: FurnitureOrder, material: FurnitureMaterial) {
+  const areaM2 = (order.configuration.widthMm * order.configuration.depthMm) / 1_000_000;
+  if (material.unit.includes("м²")) return Math.max(0.1, Number((areaM2 * 1.2).toFixed(2)));
+  if (material.unit.includes("п.м")) {
+    return Math.max(0.1, Number((order.configuration.widthMm / 1000).toFixed(2)));
+  }
+  return 1;
+}
+
+export class StockShortageError extends Error {
+  constructor(readonly materialName: string, readonly requested: number, readonly available: number) {
+    super(`Для материала «${materialName}» доступно ${available}, требуется ${requested}.`);
+  }
+}
+
+export async function updateFurnitureOrderStage(
+  orderId: number,
+  status: FurnitureOrderStatus,
+  note?: string,
+  productionUpdates: Partial<typeof furnitureOrdersTable.$inferInsert> = {},
+) {
+  return db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(furnitureOrdersTable)
+      .where(eq(furnitureOrdersTable.id, orderId))
+      .for("update");
+    if (!current) return null;
+
+    const currentReservations =
+      status === "workshop"
+        ? await tx
+            .select()
+            .from(furnitureMaterialReservationsTable)
+            .where(and(
+              eq(furnitureMaterialReservationsTable.orderId, current.id),
+              eq(furnitureMaterialReservationsTable.state, "reserved"),
+            ))
+        : [];
+    if (status === "workshop" && (current.status !== "workshop" || !currentReservations.length)) {
+      const materialIds = [...new Set(current.configuration.materialIds)];
+      const materials = materialIds.length
+        ? await tx
+            .select()
+            .from(furnitureMaterialsTable)
+            .where(inArray(furnitureMaterialsTable.id, materialIds))
+            .for("update")
+        : [];
+      for (const material of materials) {
+        const reservations = await tx
+          .select()
+          .from(furnitureMaterialReservationsTable)
+          .where(and(
+            eq(furnitureMaterialReservationsTable.materialId, material.id),
+            eq(furnitureMaterialReservationsTable.state, "reserved"),
+          ));
+        const alreadyReserved = reservations
+          .filter((row) => row.orderId !== current.id)
+          .reduce((sum, row) => sum + row.quantity, 0);
+        const needed = quantityForMaterial(current, material);
+        const available = Math.max(0, material.stock - alreadyReserved);
+        if (available + 0.0001 < needed) {
+          throw new StockShortageError(material.name, needed, Number(available.toFixed(2)));
+        }
+        await tx
+          .insert(furnitureMaterialReservationsTable)
+          .values({ orderId: current.id, materialId: material.id, quantity: needed, state: "reserved" })
+          .onConflictDoUpdate({
+            target: [
+              furnitureMaterialReservationsTable.orderId,
+              furnitureMaterialReservationsTable.materialId,
+            ],
+            set: { quantity: needed, state: "reserved", updatedAt: new Date() },
+          });
+      }
+    }
+
+    if (current.status === "workshop" && ["assembly", "delivery", "completed"].includes(status)) {
+      const active = await tx
+        .select()
+        .from(furnitureMaterialReservationsTable)
+        .where(and(
+          eq(furnitureMaterialReservationsTable.orderId, current.id),
+          eq(furnitureMaterialReservationsTable.state, "reserved"),
+        ));
+      for (const reservation of active) {
+        const [material] = await tx
+          .select()
+          .from(furnitureMaterialsTable)
+          .where(eq(furnitureMaterialsTable.id, reservation.materialId))
+          .for("update");
+        if (material) {
+          await tx
+            .update(furnitureMaterialsTable)
+            .set({ stock: Math.max(0, material.stock - reservation.quantity) })
+            .where(eq(furnitureMaterialsTable.id, material.id));
+        }
+        await tx
+          .update(furnitureMaterialReservationsTable)
+          .set({ state: "consumed", updatedAt: new Date() })
+          .where(eq(furnitureMaterialReservationsTable.id, reservation.id));
+      }
+    }
+
+    if (status === "cancelled" || (current.status === "workshop" && ["new", "measure"].includes(status))) {
+      await tx
+        .update(furnitureMaterialReservationsTable)
+        .set({ state: "released", updatedAt: new Date() })
+        .where(and(
+          eq(furnitureMaterialReservationsTable.orderId, current.id),
+          eq(furnitureMaterialReservationsTable.state, "reserved"),
+        ));
+    }
+
+    const [updated] = await tx
+      .update(furnitureOrdersTable)
+      .set({ status, ...productionUpdates, ...(note !== undefined ? { note } : {}) })
+      .where(eq(furnitureOrdersTable.id, current.id))
+      .returning();
+    return updated ?? null;
+  });
 }
 
 function serializeOrder(
@@ -291,8 +456,21 @@ function serializeOrder(
   };
 }
 
-function serializeMaterial(material: FurnitureMaterial) {
-  return { ...material, updatedAt: material.updatedAt.toISOString() };
+async function serializeMaterial(material: FurnitureMaterial) {
+  const [row] = await db
+    .select({ reserved: sql<number>`coalesce(sum(${furnitureMaterialReservationsTable.quantity}), 0)` })
+    .from(furnitureMaterialReservationsTable)
+    .where(and(
+      eq(furnitureMaterialReservationsTable.materialId, material.id),
+      eq(furnitureMaterialReservationsTable.state, "reserved"),
+    ));
+  const reservedStock = Number(row?.reserved ?? 0);
+  return {
+    ...material,
+    reservedStock,
+    freeStock: Math.max(0, material.stock - reservedStock),
+    updatedAt: material.updatedAt.toISOString(),
+  };
 }
 
 router.get("/furniture/materials", async (req, res): Promise<void> => {
@@ -314,7 +492,7 @@ router.get("/furniture/materials", async (req, res): Promise<void> => {
         .from(furnitureMaterialsTable)
         .orderBy(asc(furnitureMaterialsTable.id));
 
-  res.json(GetFurnitureMaterialsResponse.parse(rows.map(serializeMaterial)));
+  res.json(GetFurnitureMaterialsResponse.parse(await Promise.all(rows.map(serializeMaterial))));
 });
 
 router.patch("/furniture/materials/:materialId", async (req, res): Promise<void> => {
@@ -340,7 +518,7 @@ router.patch("/furniture/materials/:materialId", async (req, res): Promise<void>
     return;
   }
 
-  res.json(UpdateFurnitureMaterialResponse.parse(serializeMaterial(updated)));
+  res.json(UpdateFurnitureMaterialResponse.parse(await serializeMaterial(updated)));
 });
 
 router.get("/furniture/products", async (req, res): Promise<void> => {
@@ -533,11 +711,25 @@ router.patch("/furniture/orders/:orderId", async (req, res): Promise<void> => {
     res.status(400).json({ error: body.error.message });
     return;
   }
-  const [updated] = await db
-    .update(furnitureOrdersTable)
-    .set({ status: body.data.status, note: body.data.note })
-    .where(eq(furnitureOrdersTable.id, params.data.orderId))
-    .returning();
+  let updated: FurnitureOrder | null;
+  try {
+    updated = await updateFurnitureOrderStage(
+      params.data.orderId,
+      body.data.status,
+      body.data.note,
+    );
+  } catch (error) {
+    if (error instanceof StockShortageError) {
+      res.status(409).json({
+        error: error.message,
+        material: error.materialName,
+        requested: error.requested,
+        available: error.available,
+      });
+      return;
+    }
+    throw error;
+  }
   if (!updated) {
     res.status(404).json({ error: "Заказ не найден." });
     return;
@@ -547,7 +739,7 @@ router.patch("/furniture/orders/:orderId", async (req, res): Promise<void> => {
 
 router.get("/furniture/dashboard", async (_req, res): Promise<void> => {
   await ensureFurnitureSeeds();
-  const [orders, inventory] = await Promise.all([
+  const [orders, materials, reservations] = await Promise.all([
     db
       .select({
         status: furnitureOrdersTable.status,
@@ -556,10 +748,9 @@ router.get("/furniture/dashboard", async (_req, res): Promise<void> => {
       })
       .from(furnitureOrdersTable)
       .groupBy(furnitureOrdersTable.status),
-    db
-      .select({ count: sql<number>`count(*)` })
-      .from(furnitureMaterialsTable)
-      .where(sql`${furnitureMaterialsTable.stock} < 10`),
+    db.select().from(furnitureMaterialsTable),
+    db.select().from(furnitureMaterialReservationsTable)
+      .where(eq(furnitureMaterialReservationsTable.state, "reserved")),
   ]);
   const totalOrders = orders.reduce((sum, row) => sum + Number(row.count), 0);
   const newOrders = orders.find((row) => row.status === "new");
@@ -568,6 +759,16 @@ router.get("/furniture/dashboard", async (_req, res): Promise<void> => {
     .filter((row) => ["measure", "workshop", "assembly", "delivery"].includes(row.status))
     .reduce((sum, row) => sum + Number(row.count), 0);
   const totalValue = orders.reduce((sum, row) => sum + Number(row.total), 0);
+  const reservedByMaterial = new Map<number, number>();
+  for (const reservation of reservations) {
+    reservedByMaterial.set(
+      reservation.materialId,
+      (reservedByMaterial.get(reservation.materialId) ?? 0) + reservation.quantity,
+    );
+  }
+  const lowStockMaterials = materials.filter((material) =>
+    material.stock - (reservedByMaterial.get(material.id) ?? 0) < material.minimumStock,
+  ).length;
 
   res.json(
     GetFurnitureDashboardResponse.parse({
@@ -576,7 +777,7 @@ router.get("/furniture/dashboard", async (_req, res): Promise<void> => {
       inProduction,
       completedOrders: Number(completedOrders?.count ?? 0),
       totalValue,
-      lowStockMaterials: Number(inventory[0]?.count ?? 0),
+      lowStockMaterials,
     }),
   );
 });

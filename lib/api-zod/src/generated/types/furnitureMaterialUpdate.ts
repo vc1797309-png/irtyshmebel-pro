@@ -11,5 +11,7 @@ export interface FurnitureMaterialUpdate {
   pricePerUnit?: number;
   /** @minimum 0 */
   stock?: number;
+  /** @minimum 0 */
+  minimumStock?: number;
   available?: boolean;
 }

@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS furniture_materials (
   unit text NOT NULL,
   price_per_unit integer NOT NULL,
   stock real NOT NULL DEFAULT 0,
+  minimum_stock real NOT NULL DEFAULT 5,
   texture text NOT NULL DEFAULT 'oak',
   durability text NOT NULL,
   available boolean NOT NULL DEFAULT true,
@@ -58,8 +59,65 @@ CREATE TABLE IF NOT EXISTS furniture_orders (
   configuration jsonb NOT NULL,
   items jsonb NOT NULL DEFAULT '[]'::jsonb,
   note text NOT NULL DEFAULT '',
+  production_stage text NOT NULL DEFAULT 'measure_project',
+  planned_install_date date,
+  prepayment_amount integer NOT NULL DEFAULT 0,
+  technician_comment text NOT NULL DEFAULT 'Демонстрационный заказ',
+  measurement jsonb NOT NULL DEFAULT '{"corners90":false,"wallMaterial":"","gasRiser":false,"waterOutlets":false,"ventilation":false,"floor":null,"freightElevator":false,"notes":""}'::jsonb,
+  parts jsonb NOT NULL DEFAULT '[]'::jsonb,
+  claims jsonb NOT NULL DEFAULT '[]'::jsonb,
+  labor jsonb NOT NULL DEFAULT '[]'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS furniture_orders_status_created_idx
   ON furniture_orders (status, created_at);
+
+ALTER TABLE furniture_materials
+  ADD COLUMN IF NOT EXISTS minimum_stock real NOT NULL DEFAULT 5;
+ALTER TABLE furniture_orders
+  ADD COLUMN IF NOT EXISTS production_stage text NOT NULL DEFAULT 'measure_project',
+  ADD COLUMN IF NOT EXISTS planned_install_date date,
+  ADD COLUMN IF NOT EXISTS prepayment_amount integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS technician_comment text NOT NULL DEFAULT 'Демонстрационный заказ',
+  ADD COLUMN IF NOT EXISTS measurement jsonb NOT NULL DEFAULT '{"corners90":false,"wallMaterial":"","gasRiser":false,"waterOutlets":false,"ventilation":false,"floor":null,"freightElevator":false,"notes":""}'::jsonb,
+  ADD COLUMN IF NOT EXISTS parts jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS claims jsonb NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS labor jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+CREATE TABLE IF NOT EXISTS furniture_material_reservations (
+  id serial PRIMARY KEY,
+  order_id integer NOT NULL REFERENCES furniture_orders(id) ON DELETE CASCADE,
+  material_id integer NOT NULL REFERENCES furniture_materials(id) ON DELETE CASCADE,
+  quantity real NOT NULL,
+  state text NOT NULL DEFAULT 'reserved',
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT furniture_material_reservations_order_material_unique UNIQUE (order_id, material_id)
+);
+CREATE INDEX IF NOT EXISTS furniture_material_reservations_material_state_idx
+  ON furniture_material_reservations (material_id, state);
+
+CREATE TABLE IF NOT EXISTS furniture_labor_rates (
+  stage text PRIMARY KEY,
+  master text NOT NULL,
+  unit text NOT NULL,
+  rate_per_unit integer NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO furniture_labor_rates (stage, master, unit, rate_per_unit) VALUES
+  ('cutting', 'Александр', 'м²', 420),
+  ('edging', 'Дмитрий', 'пог. м', 85),
+  ('assembly', 'Сергей', 'операция', 1200),
+  ('installation', 'Бригада 1', 'выезд', 4500)
+ON CONFLICT (stage) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS furniture_supplier_requests (
+  id serial PRIMARY KEY,
+  material_id integer NOT NULL REFERENCES furniture_materials(id) ON DELETE CASCADE,
+  quantity real NOT NULL,
+  note text NOT NULL DEFAULT 'Демонстрационный черновик',
+  state text NOT NULL DEFAULT 'draft',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS furniture_supplier_requests_state_created_idx
+  ON furniture_supplier_requests (state, created_at);

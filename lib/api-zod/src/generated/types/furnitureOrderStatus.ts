@@ -16,4 +16,5 @@ export const FurnitureOrderStatus = {
   assembly: 'assembly',
   delivery: 'delivery',
   completed: 'completed',
+  cancelled: 'cancelled',
 } as const;

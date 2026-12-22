@@ -126,14 +126,32 @@ import type {
   FixationCheck,
   FixationConflict,
   FixationInput,
+  FurnitureAnalytics,
+  FurnitureClaim,
+  FurnitureClaimInput,
+  FurnitureCutPlan,
   FurnitureDashboard,
+  FurnitureLaborLine,
+  FurnitureLaborRate,
+  FurnitureLaborRateUpdate,
+  FurnitureLaborStage,
   FurnitureMaterial,
   FurnitureMaterialUpdate,
+  FurnitureMeasurement,
+  FurnitureMeasurementInput,
   FurnitureOrder,
   FurnitureOrderInput,
+  FurnitureOrderTracking,
   FurnitureOrderUpdate,
+  FurniturePart,
+  FurniturePartsInput,
   FurnitureProduct,
+  FurnitureProduction,
+  FurnitureProductionUpdate,
   FurnitureProject,
+  FurnitureRuntime,
+  FurnitureSupplierRequest,
+  FurnitureSupplierRequestInput,
   GetAutoCraftClientsParams,
   GetAutoCraftDashboardParams,
   GetAutoCraftWorkOrdersParams,
@@ -204,6 +222,7 @@ import type {
   PropertyPresentationInput,
   PropertyUpdate,
   SchoolSummary,
+  TrackFurnitureOrderParams,
   UpdateAutoCraftAppointmentParams,
   UploadUrlRequest,
   UploadUrlResponse
@@ -15584,4 +15603,1554 @@ export function useGetFurnitureDashboard<TData = Awaited<ReturnType<typeof getFu
 
 
 
+
+export const getGetFurnitureRuntimeUrl = () => {
+
+
+
+
+  return `/api/furniture/runtime`
+}
+
+/**
+ * @summary Report persistent or in-memory demo storage
+ */
+export const getFurnitureRuntime = async ( options?: Parameters<typeof customFetch>[1]): Promise<FurnitureRuntime> => {
+
+  return customFetch<FurnitureRuntime>(getGetFurnitureRuntimeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFurnitureRuntimeQueryKey = () => {
+    return [
+    `/api/furniture/runtime`
+    ] as const;
+    }
+
+
+export const getGetFurnitureRuntimeQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureRuntime>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureRuntime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureRuntimeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureRuntime>>> = ({ signal }) => getFurnitureRuntime({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFurnitureRuntime>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFurnitureRuntimeQueryResult = NonNullable<Awaited<ReturnType<typeof getFurnitureRuntime>>>
+export type GetFurnitureRuntimeQueryError = ErrorType<unknown>
+
+
+export function useGetFurnitureRuntime<TData = Awaited<ReturnType<typeof getFurnitureRuntime>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureRuntime>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureRuntime>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureRuntime>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureRuntime<TData = Awaited<ReturnType<typeof getFurnitureRuntime>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureRuntime>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureRuntime>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureRuntime>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureRuntime<TData = Awaited<ReturnType<typeof getFurnitureRuntime>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureRuntime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Report persistent or in-memory demo storage
+ */
+
+export function useGetFurnitureRuntime<TData = Awaited<ReturnType<typeof getFurnitureRuntime>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureRuntime>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFurnitureRuntimeQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getTrackFurnitureOrderUrl = (params: TrackFurnitureOrderParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/furniture/track?${stringifiedParams}` : `/api/furniture/track`
+}
+
+/**
+ * @summary Read customer-safe order progress by contract number
+ */
+export const trackFurnitureOrder = async (params: TrackFurnitureOrderParams, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureOrderTracking> => {
+
+  return customFetch<FurnitureOrderTracking>(getTrackFurnitureOrderUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTrackFurnitureOrderQueryKey = (params?: TrackFurnitureOrderParams,) => {
+    return [
+    `/api/furniture/track`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTrackFurnitureOrderQueryOptions = <TData = Awaited<ReturnType<typeof trackFurnitureOrder>>, TError = ErrorType<ErrorEnvelope>>(params: TrackFurnitureOrderParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackFurnitureOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTrackFurnitureOrderQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof trackFurnitureOrder>>> = ({ signal }) => trackFurnitureOrder(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof trackFurnitureOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type TrackFurnitureOrderQueryResult = NonNullable<Awaited<ReturnType<typeof trackFurnitureOrder>>>
+export type TrackFurnitureOrderQueryError = ErrorType<ErrorEnvelope>
+
+
+export function useTrackFurnitureOrder<TData = Awaited<ReturnType<typeof trackFurnitureOrder>>, TError = ErrorType<ErrorEnvelope>>(
+ params: TrackFurnitureOrderParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackFurnitureOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof trackFurnitureOrder>>,
+          TError,
+          Awaited<ReturnType<typeof trackFurnitureOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTrackFurnitureOrder<TData = Awaited<ReturnType<typeof trackFurnitureOrder>>, TError = ErrorType<ErrorEnvelope>>(
+ params: TrackFurnitureOrderParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackFurnitureOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof trackFurnitureOrder>>,
+          TError,
+          Awaited<ReturnType<typeof trackFurnitureOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useTrackFurnitureOrder<TData = Awaited<ReturnType<typeof trackFurnitureOrder>>, TError = ErrorType<ErrorEnvelope>>(
+ params: TrackFurnitureOrderParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackFurnitureOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read customer-safe order progress by contract number
+ */
+
+export function useTrackFurnitureOrder<TData = Awaited<ReturnType<typeof trackFurnitureOrder>>, TError = ErrorType<ErrorEnvelope>>(
+ params: TrackFurnitureOrderParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trackFurnitureOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getTrackFurnitureOrderQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetFurnitureAnalyticsUrl = () => {
+
+
+
+
+  return `/api/furniture/analytics`
+}
+
+/**
+ * @summary Read demonstration workshop and cost analytics
+ */
+export const getFurnitureAnalytics = async ( options?: Parameters<typeof customFetch>[1]): Promise<FurnitureAnalytics> => {
+
+  return customFetch<FurnitureAnalytics>(getGetFurnitureAnalyticsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFurnitureAnalyticsQueryKey = () => {
+    return [
+    `/api/furniture/analytics`
+    ] as const;
+    }
+
+
+export const getGetFurnitureAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureAnalyticsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureAnalytics>>> = ({ signal }) => getFurnitureAnalytics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFurnitureAnalyticsQueryResult = NonNullable<Awaited<ReturnType<typeof getFurnitureAnalytics>>>
+export type GetFurnitureAnalyticsQueryError = ErrorType<unknown>
+
+
+export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureAnalytics>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureAnalytics>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read demonstration workshop and cost analytics
+ */
+
+export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFurnitureAnalyticsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetFurnitureLaborRatesUrl = () => {
+
+
+
+
+  return `/api/furniture/labor-rates`
+}
+
+/**
+ * @summary List editable demonstration piecework rates
+ */
+export const getFurnitureLaborRates = async ( options?: Parameters<typeof customFetch>[1]): Promise<FurnitureLaborRate[]> => {
+
+  return customFetch<FurnitureLaborRate[]>(getGetFurnitureLaborRatesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFurnitureLaborRatesQueryKey = () => {
+    return [
+    `/api/furniture/labor-rates`
+    ] as const;
+    }
+
+
+export const getGetFurnitureLaborRatesQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureLaborRatesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureLaborRates>>> = ({ signal }) => getFurnitureLaborRates({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFurnitureLaborRatesQueryResult = NonNullable<Awaited<ReturnType<typeof getFurnitureLaborRates>>>
+export type GetFurnitureLaborRatesQueryError = ErrorType<unknown>
+
+
+export function useGetFurnitureLaborRates<TData = Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureLaborRates>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureLaborRates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureLaborRates<TData = Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureLaborRates>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureLaborRates>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureLaborRates<TData = Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List editable demonstration piecework rates
+ */
+
+export function useGetFurnitureLaborRates<TData = Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureLaborRates>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFurnitureLaborRatesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateFurnitureLaborRateUrl = (stage: FurnitureLaborStage,) => {
+
+
+
+
+  return `/api/furniture/labor-rates/${stage}`
+}
+
+/**
+ * @summary Update a demonstration piecework rate
+ */
+export const updateFurnitureLaborRate = async (stage: FurnitureLaborStage,
+    furnitureLaborRateUpdate: FurnitureLaborRateUpdate, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureLaborRate> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FurnitureLaborRate>(getUpdateFurnitureLaborRateUrl(stage),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(furnitureLaborRateUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateFurnitureLaborRateMutationKey = () => ['updateFurnitureLaborRate'] as const;
+
+export const getUpdateFurnitureLaborRateMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFurnitureLaborRate>>, TError,UpdateFurnitureLaborRateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateFurnitureLaborRate>>, TError,UpdateFurnitureLaborRateMutationVariables, TContext> => {
+
+const mutationKey = getUpdateFurnitureLaborRateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateFurnitureLaborRate>>, UpdateFurnitureLaborRateMutationVariables> = (props) => {
+          const {stage,data} = props ?? {};
+
+          return  updateFurnitureLaborRate(stage,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateFurnitureLaborRateMutationResult = NonNullable<Awaited<ReturnType<typeof updateFurnitureLaborRate>>>
+    export type UpdateFurnitureLaborRateMutationBody = BodyType<FurnitureLaborRateUpdate>
+    export type UpdateFurnitureLaborRateMutationError = ErrorType<ErrorEnvelope>
+    export type UpdateFurnitureLaborRateMutationVariables = {stage: FurnitureLaborStage;data: BodyType<FurnitureLaborRateUpdate>}
+
+    /**
+ * @summary Update a demonstration piecework rate
+ */
+export const useUpdateFurnitureLaborRate = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFurnitureLaborRate>>, TError,UpdateFurnitureLaborRateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateFurnitureLaborRate>>,
+        TError,
+        UpdateFurnitureLaborRateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateFurnitureLaborRateMutationOptions(options), queryClient);
+    }
+
+export const getGetFurnitureProductionUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/furniture/orders/${orderId}/production`
+}
+
+/**
+ * @summary Read production progress and payment summary
+ */
+export const getFurnitureProduction = async (orderId: number, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureProduction> => {
+
+  return customFetch<FurnitureProduction>(getGetFurnitureProductionUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFurnitureProductionQueryKey = (orderId: number,) => {
+    return [
+    `/api/furniture/orders/${orderId}/production`
+    ] as const;
+    }
+
+
+export const getGetFurnitureProductionQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureProduction>>, TError = ErrorType<ErrorEnvelope>>(orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureProductionQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureProduction>>> = ({ signal }) => getFurnitureProduction(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFurnitureProduction>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFurnitureProductionQueryResult = NonNullable<Awaited<ReturnType<typeof getFurnitureProduction>>>
+export type GetFurnitureProductionQueryError = ErrorType<ErrorEnvelope>
+
+
+export function useGetFurnitureProduction<TData = Awaited<ReturnType<typeof getFurnitureProduction>>, TError = ErrorType<ErrorEnvelope>>(
+ orderId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureProduction>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureProduction>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureProduction>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureProduction<TData = Awaited<ReturnType<typeof getFurnitureProduction>>, TError = ErrorType<ErrorEnvelope>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureProduction>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureProduction>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureProduction>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureProduction<TData = Awaited<ReturnType<typeof getFurnitureProduction>>, TError = ErrorType<ErrorEnvelope>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read production progress and payment summary
+ */
+
+export function useGetFurnitureProduction<TData = Awaited<ReturnType<typeof getFurnitureProduction>>, TError = ErrorType<ErrorEnvelope>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureProduction>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFurnitureProductionQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateFurnitureProductionUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/furniture/orders/${orderId}/production`
+}
+
+/**
+ * @summary Update production stage, install date and technician comment
+ */
+export const updateFurnitureProduction = async (orderId: number,
+    furnitureProductionUpdate: FurnitureProductionUpdate, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureProduction> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FurnitureProduction>(getUpdateFurnitureProductionUrl(orderId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(furnitureProductionUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateFurnitureProductionMutationKey = () => ['updateFurnitureProduction'] as const;
+
+export const getUpdateFurnitureProductionMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFurnitureProduction>>, TError,UpdateFurnitureProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateFurnitureProduction>>, TError,UpdateFurnitureProductionMutationVariables, TContext> => {
+
+const mutationKey = getUpdateFurnitureProductionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateFurnitureProduction>>, UpdateFurnitureProductionMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  updateFurnitureProduction(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateFurnitureProductionMutationResult = NonNullable<Awaited<ReturnType<typeof updateFurnitureProduction>>>
+    export type UpdateFurnitureProductionMutationBody = BodyType<FurnitureProductionUpdate>
+    export type UpdateFurnitureProductionMutationError = ErrorType<ErrorEnvelope>
+    export type UpdateFurnitureProductionMutationVariables = {orderId: number;data: BodyType<FurnitureProductionUpdate>}
+
+    /**
+ * @summary Update production stage, install date and technician comment
+ */
+export const useUpdateFurnitureProduction = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFurnitureProduction>>, TError,UpdateFurnitureProductionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateFurnitureProduction>>,
+        TError,
+        UpdateFurnitureProductionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateFurnitureProductionMutationOptions(options), queryClient);
+    }
+
+export const getGetFurnitureOrderPartsUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/furniture/orders/${orderId}/parts`
+}
+
+/**
+ * @summary Read or generate a demonstration parts list
+ */
+export const getFurnitureOrderParts = async (orderId: number, options?: Parameters<typeof customFetch>[1]): Promise<FurniturePart[]> => {
+
+  return customFetch<FurniturePart[]>(getGetFurnitureOrderPartsUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFurnitureOrderPartsQueryKey = (orderId: number,) => {
+    return [
+    `/api/furniture/orders/${orderId}/parts`
+    ] as const;
+    }
+
+
+export const getGetFurnitureOrderPartsQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError = ErrorType<unknown>>(orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureOrderPartsQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureOrderParts>>> = ({ signal }) => getFurnitureOrderParts(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFurnitureOrderPartsQueryResult = NonNullable<Awaited<ReturnType<typeof getFurnitureOrderParts>>>
+export type GetFurnitureOrderPartsQueryError = ErrorType<unknown>
+
+
+export function useGetFurnitureOrderParts<TData = Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError = ErrorType<unknown>>(
+ orderId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureOrderParts>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureOrderParts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureOrderParts<TData = Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureOrderParts>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureOrderParts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureOrderParts<TData = Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read or generate a demonstration parts list
+ */
+
+export function useGetFurnitureOrderParts<TData = Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderParts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFurnitureOrderPartsQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveFurnitureOrderPartsUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/furniture/orders/${orderId}/parts`
+}
+
+/**
+ * @summary Save the order parts list
+ */
+export const saveFurnitureOrderParts = async (orderId: number,
+    furniturePartsInput: FurniturePartsInput, options?: Parameters<typeof customFetch>[1]): Promise<FurniturePart[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FurniturePart[]>(getSaveFurnitureOrderPartsUrl(orderId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(furniturePartsInput)
+  }
+);}
+
+
+
+
+
+export const getSaveFurnitureOrderPartsMutationKey = () => ['saveFurnitureOrderParts'] as const;
+
+export const getSaveFurnitureOrderPartsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveFurnitureOrderParts>>, TError,SaveFurnitureOrderPartsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveFurnitureOrderParts>>, TError,SaveFurnitureOrderPartsMutationVariables, TContext> => {
+
+const mutationKey = getSaveFurnitureOrderPartsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveFurnitureOrderParts>>, SaveFurnitureOrderPartsMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  saveFurnitureOrderParts(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveFurnitureOrderPartsMutationResult = NonNullable<Awaited<ReturnType<typeof saveFurnitureOrderParts>>>
+    export type SaveFurnitureOrderPartsMutationBody = BodyType<FurniturePartsInput>
+    export type SaveFurnitureOrderPartsMutationError = ErrorType<unknown>
+    export type SaveFurnitureOrderPartsMutationVariables = {orderId: number;data: BodyType<FurniturePartsInput>}
+
+    /**
+ * @summary Save the order parts list
+ */
+export const useSaveFurnitureOrderParts = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveFurnitureOrderParts>>, TError,SaveFurnitureOrderPartsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveFurnitureOrderParts>>,
+        TError,
+        SaveFurnitureOrderPartsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveFurnitureOrderPartsMutationOptions(options), queryClient);
+    }
+
+export const getGetFurnitureCutPlanUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/furniture/orders/${orderId}/cut-plan`
+}
+
+/**
+ * @summary Calculate a demonstration sheet cutting layout
+ */
+export const getFurnitureCutPlan = async (orderId: number, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureCutPlan> => {
+
+  return customFetch<FurnitureCutPlan>(getGetFurnitureCutPlanUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFurnitureCutPlanQueryKey = (orderId: number,) => {
+    return [
+    `/api/furniture/orders/${orderId}/cut-plan`
+    ] as const;
+    }
+
+
+export const getGetFurnitureCutPlanQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError = ErrorType<unknown>>(orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureCutPlanQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureCutPlan>>> = ({ signal }) => getFurnitureCutPlan(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFurnitureCutPlanQueryResult = NonNullable<Awaited<ReturnType<typeof getFurnitureCutPlan>>>
+export type GetFurnitureCutPlanQueryError = ErrorType<unknown>
+
+
+export function useGetFurnitureCutPlan<TData = Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError = ErrorType<unknown>>(
+ orderId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureCutPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureCutPlan>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureCutPlan<TData = Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureCutPlan>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureCutPlan>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureCutPlan<TData = Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Calculate a demonstration sheet cutting layout
+ */
+
+export function useGetFurnitureCutPlan<TData = Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureCutPlan>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFurnitureCutPlanQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetFurnitureMeasurementUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/furniture/orders/${orderId}/measurement`
+}
+
+/**
+ * @summary Read the order measurement checklist
+ */
+export const getFurnitureMeasurement = async (orderId: number, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureMeasurement> => {
+
+  return customFetch<FurnitureMeasurement>(getGetFurnitureMeasurementUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFurnitureMeasurementQueryKey = (orderId: number,) => {
+    return [
+    `/api/furniture/orders/${orderId}/measurement`
+    ] as const;
+    }
+
+
+export const getGetFurnitureMeasurementQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError = ErrorType<unknown>>(orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureMeasurementQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureMeasurement>>> = ({ signal }) => getFurnitureMeasurement(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFurnitureMeasurementQueryResult = NonNullable<Awaited<ReturnType<typeof getFurnitureMeasurement>>>
+export type GetFurnitureMeasurementQueryError = ErrorType<unknown>
+
+
+export function useGetFurnitureMeasurement<TData = Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError = ErrorType<unknown>>(
+ orderId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureMeasurement>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureMeasurement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureMeasurement<TData = Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureMeasurement>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureMeasurement>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureMeasurement<TData = Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Read the order measurement checklist
+ */
+
+export function useGetFurnitureMeasurement<TData = Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureMeasurement>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFurnitureMeasurementQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveFurnitureMeasurementUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/furniture/orders/${orderId}/measurement`
+}
+
+/**
+ * @summary Save the order measurement checklist
+ */
+export const saveFurnitureMeasurement = async (orderId: number,
+    furnitureMeasurementInput: FurnitureMeasurementInput, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureMeasurement> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FurnitureMeasurement>(getSaveFurnitureMeasurementUrl(orderId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(furnitureMeasurementInput)
+  }
+);}
+
+
+
+
+
+export const getSaveFurnitureMeasurementMutationKey = () => ['saveFurnitureMeasurement'] as const;
+
+export const getSaveFurnitureMeasurementMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveFurnitureMeasurement>>, TError,SaveFurnitureMeasurementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveFurnitureMeasurement>>, TError,SaveFurnitureMeasurementMutationVariables, TContext> => {
+
+const mutationKey = getSaveFurnitureMeasurementMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveFurnitureMeasurement>>, SaveFurnitureMeasurementMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  saveFurnitureMeasurement(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveFurnitureMeasurementMutationResult = NonNullable<Awaited<ReturnType<typeof saveFurnitureMeasurement>>>
+    export type SaveFurnitureMeasurementMutationBody = BodyType<FurnitureMeasurementInput>
+    export type SaveFurnitureMeasurementMutationError = ErrorType<unknown>
+    export type SaveFurnitureMeasurementMutationVariables = {orderId: number;data: BodyType<FurnitureMeasurementInput>}
+
+    /**
+ * @summary Save the order measurement checklist
+ */
+export const useSaveFurnitureMeasurement = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveFurnitureMeasurement>>, TError,SaveFurnitureMeasurementMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveFurnitureMeasurement>>,
+        TError,
+        SaveFurnitureMeasurementMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveFurnitureMeasurementMutationOptions(options), queryClient);
+    }
+
+export const getCreateFurnitureClaimUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/furniture/orders/${orderId}/claims`
+}
+
+/**
+ * @summary Create an urgent demonstration rework or claim
+ */
+export const createFurnitureClaim = async (orderId: number,
+    furnitureClaimInput: FurnitureClaimInput, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureClaim> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FurnitureClaim>(getCreateFurnitureClaimUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(furnitureClaimInput)
+  }
+);}
+
+
+
+
+
+export const getCreateFurnitureClaimMutationKey = () => ['createFurnitureClaim'] as const;
+
+export const getCreateFurnitureClaimMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFurnitureClaim>>, TError,CreateFurnitureClaimMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createFurnitureClaim>>, TError,CreateFurnitureClaimMutationVariables, TContext> => {
+
+const mutationKey = getCreateFurnitureClaimMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createFurnitureClaim>>, CreateFurnitureClaimMutationVariables> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  createFurnitureClaim(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateFurnitureClaimMutationResult = NonNullable<Awaited<ReturnType<typeof createFurnitureClaim>>>
+    export type CreateFurnitureClaimMutationBody = BodyType<FurnitureClaimInput>
+    export type CreateFurnitureClaimMutationError = ErrorType<ErrorEnvelope>
+    export type CreateFurnitureClaimMutationVariables = {orderId: number;data: BodyType<FurnitureClaimInput>}
+
+    /**
+ * @summary Create an urgent demonstration rework or claim
+ */
+export const useCreateFurnitureClaim = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFurnitureClaim>>, TError,CreateFurnitureClaimMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createFurnitureClaim>>,
+        TError,
+        CreateFurnitureClaimMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateFurnitureClaimMutationOptions(options), queryClient);
+    }
+
+export const getGetFurnitureOrderLaborUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/furniture/orders/${orderId}/labor`
+}
+
+/**
+ * @summary Calculate piecework labor for an order
+ */
+export const getFurnitureOrderLabor = async (orderId: number, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureLaborLine[]> => {
+
+  return customFetch<FurnitureLaborLine[]>(getGetFurnitureOrderLaborUrl(orderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFurnitureOrderLaborQueryKey = (orderId: number,) => {
+    return [
+    `/api/furniture/orders/${orderId}/labor`
+    ] as const;
+    }
+
+
+export const getGetFurnitureOrderLaborQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError = ErrorType<unknown>>(orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureOrderLaborQueryKey(orderId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureOrderLabor>>> = ({ signal }) => getFurnitureOrderLabor(orderId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: orderId !== null && orderId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFurnitureOrderLaborQueryResult = NonNullable<Awaited<ReturnType<typeof getFurnitureOrderLabor>>>
+export type GetFurnitureOrderLaborQueryError = ErrorType<unknown>
+
+
+export function useGetFurnitureOrderLabor<TData = Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError = ErrorType<unknown>>(
+ orderId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureOrderLabor>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureOrderLabor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureOrderLabor<TData = Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureOrderLabor>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureOrderLabor>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureOrderLabor<TData = Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Calculate piecework labor for an order
+ */
+
+export function useGetFurnitureOrderLabor<TData = Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError = ErrorType<unknown>>(
+ orderId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureOrderLabor>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFurnitureOrderLaborQueryOptions(orderId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetFurnitureSupplierRequestsUrl = () => {
+
+
+
+
+  return `/api/furniture/supplier-requests`
+}
+
+/**
+ * @summary List supplier request drafts
+ */
+export const getFurnitureSupplierRequests = async ( options?: Parameters<typeof customFetch>[1]): Promise<FurnitureSupplierRequest[]> => {
+
+  return customFetch<FurnitureSupplierRequest[]>(getGetFurnitureSupplierRequestsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFurnitureSupplierRequestsQueryKey = () => {
+    return [
+    `/api/furniture/supplier-requests`
+    ] as const;
+    }
+
+
+export const getGetFurnitureSupplierRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureSupplierRequestsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureSupplierRequests>>> = ({ signal }) => getFurnitureSupplierRequests({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetFurnitureSupplierRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof getFurnitureSupplierRequests>>>
+export type GetFurnitureSupplierRequestsQueryError = ErrorType<unknown>
+
+
+export function useGetFurnitureSupplierRequests<TData = Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureSupplierRequests>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureSupplierRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureSupplierRequests<TData = Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getFurnitureSupplierRequests>>,
+          TError,
+          Awaited<ReturnType<typeof getFurnitureSupplierRequests>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetFurnitureSupplierRequests<TData = Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List supplier request drafts
+ */
+
+export function useGetFurnitureSupplierRequests<TData = Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureSupplierRequests>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetFurnitureSupplierRequestsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateFurnitureSupplierRequestUrl = () => {
+
+
+
+
+  return `/api/furniture/supplier-requests`
+}
+
+/**
+ * @summary Create a supplier request draft
+ */
+export const createFurnitureSupplierRequest = async (furnitureSupplierRequestInput: FurnitureSupplierRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureSupplierRequest> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<FurnitureSupplierRequest>(getCreateFurnitureSupplierRequestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(furnitureSupplierRequestInput)
+  }
+);}
+
+
+
+
+
+export const getCreateFurnitureSupplierRequestMutationKey = () => ['createFurnitureSupplierRequest'] as const;
+
+export const getCreateFurnitureSupplierRequestMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFurnitureSupplierRequest>>, TError,CreateFurnitureSupplierRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createFurnitureSupplierRequest>>, TError,CreateFurnitureSupplierRequestMutationVariables, TContext> => {
+
+const mutationKey = getCreateFurnitureSupplierRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createFurnitureSupplierRequest>>, CreateFurnitureSupplierRequestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createFurnitureSupplierRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateFurnitureSupplierRequestMutationResult = NonNullable<Awaited<ReturnType<typeof createFurnitureSupplierRequest>>>
+    export type CreateFurnitureSupplierRequestMutationBody = BodyType<FurnitureSupplierRequestInput>
+    export type CreateFurnitureSupplierRequestMutationError = ErrorType<unknown>
+    export type CreateFurnitureSupplierRequestMutationVariables = {data: BodyType<FurnitureSupplierRequestInput>}
+
+    /**
+ * @summary Create a supplier request draft
+ */
+export const useCreateFurnitureSupplierRequest = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFurnitureSupplierRequest>>, TError,CreateFurnitureSupplierRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createFurnitureSupplierRequest>>,
+        TError,
+        CreateFurnitureSupplierRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateFurnitureSupplierRequestMutationOptions(options), queryClient);
+    }
 

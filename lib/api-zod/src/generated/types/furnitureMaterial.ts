@@ -15,6 +15,9 @@ export interface FurnitureMaterial {
   unit: string;
   pricePerUnit: number;
   stock: number;
+  minimumStock: number;
+  reservedStock: number;
+  freeStock: number;
   texture: string;
   durability: string;
   available: boolean;

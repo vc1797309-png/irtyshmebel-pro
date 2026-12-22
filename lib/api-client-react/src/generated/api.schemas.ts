@@ -2813,6 +2813,28 @@ export const FurnitureOrderStatus = {
   assembly: 'assembly',
   delivery: 'delivery',
   completed: 'completed',
+  cancelled: 'cancelled',
+} as const;
+
+export type FurnitureProductionStage = typeof FurnitureProductionStage[keyof typeof FurnitureProductionStage];
+
+
+export const FurnitureProductionStage = {
+  measure_project: 'measure_project',
+  materials: 'materials',
+  cutting: 'cutting',
+  assembly_check: 'assembly_check',
+  delivery_install: 'delivery_install',
+} as const;
+
+export type FurnitureLaborStage = typeof FurnitureLaborStage[keyof typeof FurnitureLaborStage];
+
+
+export const FurnitureLaborStage = {
+  cutting: 'cutting',
+  edging: 'edging',
+  assembly: 'assembly',
+  installation: 'installation',
 } as const;
 
 export interface FurnitureMaterial {
@@ -2823,6 +2845,9 @@ export interface FurnitureMaterial {
   unit: string;
   pricePerUnit: number;
   stock: number;
+  minimumStock: number;
+  reservedStock: number;
+  freeStock: number;
   texture: string;
   durability: string;
   available: boolean;
@@ -2834,6 +2859,8 @@ export interface FurnitureMaterialUpdate {
   pricePerUnit?: number;
   /** @minimum 0 */
   stock?: number;
+  /** @minimum 0 */
+  minimumStock?: number;
   available?: boolean;
 }
 
@@ -2899,6 +2926,107 @@ export interface FurnitureOrderItem {
   unitPrice: number;
 }
 
+export type FurnitureMeasurementWallMaterial = typeof FurnitureMeasurementWallMaterial[keyof typeof FurnitureMeasurementWallMaterial];
+
+
+export const FurnitureMeasurementWallMaterial = {
+  '': '',
+  concrete: 'concrete',
+  brick: 'brick',
+  drywall: 'drywall',
+  other: 'other',
+} as const;
+
+export interface FurnitureMeasurement {
+  corners90: boolean;
+  wallMaterial: FurnitureMeasurementWallMaterial;
+  gasRiser: boolean;
+  waterOutlets: boolean;
+  ventilation: boolean;
+  /**
+     * @minimum 1
+     * @maximum 100
+     * @nullable
+     */
+  floor: number | null;
+  freightElevator: boolean;
+  /** @maxLength 1000 */
+  notes: string;
+}
+
+export type FurniturePartEdgeMm = typeof FurniturePartEdgeMm[keyof typeof FurniturePartEdgeMm];
+
+
+export const FurniturePartEdgeMm = {
+  NUMBER_0: 0,
+  '04': 0.4,
+  NUMBER_2: 2,
+} as const;
+
+export type FurniturePartGrainDirection = typeof FurniturePartGrainDirection[keyof typeof FurniturePartGrainDirection];
+
+
+export const FurniturePartGrainDirection = {
+  horizontal: 'horizontal',
+  vertical: 'vertical',
+  none: 'none',
+} as const;
+
+export interface FurniturePart {
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 2800
+     */
+  widthMm: number;
+  /**
+     * @minimum 1
+     * @maximum 2070
+     */
+  heightMm: number;
+  /**
+     * @minimum 1
+     * @maximum 200
+     */
+  quantity: number;
+  edgeMm: FurniturePartEdgeMm;
+  grainDirection: FurniturePartGrainDirection;
+  canRotate: boolean;
+}
+
+export type FurnitureClaimStatus = typeof FurnitureClaimStatus[keyof typeof FurnitureClaimStatus];
+
+
+export const FurnitureClaimStatus = {
+  open: 'open',
+  resolved: 'resolved',
+} as const;
+
+export interface FurnitureClaim {
+  id: string;
+  partName: string;
+  reason: string;
+  status: FurnitureClaimStatus;
+  createdAt: string;
+}
+
+export interface FurnitureLaborLine {
+  id: string;
+  stage: FurnitureLaborStage;
+  master: string;
+  /** @minimum 0 */
+  quantity: number;
+  /** @minimum 0 */
+  ratePerUnit: number;
+  /** @minimum 0 */
+  amount: number;
+}
+
 export interface FurnitureOrder {
   id: number;
   orderNumber: string;
@@ -2915,6 +3043,16 @@ export interface FurnitureOrder {
   configuration: FurnitureOrderConfiguration;
   items: FurnitureOrderItem[];
   note: string;
+  productionStage: FurnitureProductionStage;
+  /** @nullable */
+  plannedInstallDate: string | null;
+  /** @minimum 0 */
+  prepaymentAmount: number;
+  technicianComment: string;
+  measurement: FurnitureMeasurement;
+  parts: FurniturePart[];
+  claims: FurnitureClaim[];
+  labor: FurnitureLaborLine[];
   createdAt: string;
   updatedAt: string;
 }
@@ -2972,6 +3110,159 @@ export interface FurnitureDashboard {
   completedOrders: number;
   totalValue: number;
   lowStockMaterials: number;
+}
+
+export type FurnitureRuntimeStorageMode = typeof FurnitureRuntimeStorageMode[keyof typeof FurnitureRuntimeStorageMode];
+
+
+export const FurnitureRuntimeStorageMode = {
+  postgres: 'postgres',
+  'demo-memory': 'demo-memory',
+} as const;
+
+export interface FurnitureRuntime {
+  storageMode: FurnitureRuntimeStorageMode;
+  persistent: boolean;
+  message: string;
+}
+
+export interface FurnitureOrderTracking {
+  orderNumber: string;
+  productName: string;
+  summary: string;
+  totalPrice: number;
+  status: FurnitureOrderStatus;
+  productionStage: FurnitureProductionStage;
+  /** @nullable */
+  plannedInstallDate: string | null;
+  prepaymentAmount: number;
+  balanceAmount: number;
+  technicianComment: string;
+  updatedAt: string;
+}
+
+export interface FurnitureOrderCost {
+  orderId: number;
+  orderNumber: string;
+  materials: number;
+  hardware: number;
+  piecework: number;
+  factoryProfit: number;
+  marginPercent: number;
+}
+
+export interface FurnitureAnalytics {
+  monthlyRevenue: number;
+  averageMarginPercent: number;
+  cuttingLoadPercent: number;
+  reservedStockValue: number;
+  orderCosts: FurnitureOrderCost[];
+}
+
+export interface FurnitureProduction {
+  orderId: number;
+  productionStage: FurnitureProductionStage;
+  /** @nullable */
+  plannedInstallDate: string | null;
+  prepaymentAmount: number;
+  balanceAmount: number;
+  technicianComment: string;
+}
+
+export interface FurnitureProductionUpdate {
+  productionStage?: FurnitureProductionStage;
+  /** @nullable */
+  plannedInstallDate?: string | null;
+  /** @minimum 0 */
+  prepaymentAmount?: number;
+  /** @maxLength 1000 */
+  technicianComment?: string;
+}
+
+export type FurnitureMeasurementInput = FurnitureMeasurement;
+
+export interface FurniturePartsInput {
+  /** @maxItems 100 */
+  parts: FurniturePart[];
+}
+
+export interface FurniturePartPlacement {
+  partId: string;
+  name: string;
+  sheet: number;
+  x: number;
+  y: number;
+  widthMm: number;
+  heightMm: number;
+  rotated: boolean;
+}
+
+export interface FurnitureCutPlan {
+  sheetWidthMm: number;
+  sheetHeightMm: number;
+  sheetCount: number;
+  partAreaMm2: number;
+  wasteAreaMm2: number;
+  utilizationPercent: number;
+  placements: FurniturePartPlacement[];
+}
+
+export interface FurnitureClaimInput {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  partName: string;
+  /**
+     * @minLength 4
+     * @maxLength 500
+     */
+  reason: string;
+}
+
+export interface FurnitureLaborRate {
+  stage: FurnitureLaborStage;
+  master: string;
+  unit: string;
+  /** @minimum 0 */
+  ratePerUnit: number;
+  updatedAt: string;
+}
+
+export interface FurnitureLaborRateUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  master?: string;
+  /** @minimum 0 */
+  ratePerUnit?: number;
+}
+
+export type FurnitureSupplierRequestState = typeof FurnitureSupplierRequestState[keyof typeof FurnitureSupplierRequestState];
+
+
+export const FurnitureSupplierRequestState = {
+  draft: 'draft',
+} as const;
+
+export interface FurnitureSupplierRequest {
+  id: number;
+  materialId: number;
+  materialName: string;
+  quantity: number;
+  note: string;
+  state: FurnitureSupplierRequestState;
+  createdAt: string;
+}
+
+export interface FurnitureSupplierRequestInput {
+  /** @minimum 1 */
+  materialId: number;
+  /** @exclusiveMinimum 0 */
+  quantity: number;
+  /** @maxLength 500 */
+  note?: string;
 }
 
 export type GetMaterialsParams = {
@@ -3188,5 +3479,13 @@ search?: string;
 
 export type GetFurnitureOrdersParams = {
 status?: FurnitureOrderStatus;
+};
+
+export type TrackFurnitureOrderParams = {
+/**
+ * @minLength 6
+ * @maxLength 40
+ */
+contractNumber: string;
 };
 

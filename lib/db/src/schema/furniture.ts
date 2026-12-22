@@ -1,5 +1,6 @@
 import {
   boolean,
+  date,
   index,
   integer,
   jsonb,
@@ -8,6 +9,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export type FurnitureMaterialCategory =
@@ -31,7 +33,54 @@ export type FurnitureOrderStatus =
   | "workshop"
   | "assembly"
   | "delivery"
-  | "completed";
+  | "completed"
+  | "cancelled";
+
+export type FurnitureProductionStage =
+  | "measure_project"
+  | "materials"
+  | "cutting"
+  | "assembly_check"
+  | "delivery_install";
+
+export type FurnitureOrderPart = {
+  id: string;
+  name: string;
+  widthMm: number;
+  heightMm: number;
+  quantity: number;
+  edgeMm: 0 | 0.4 | 2;
+  grainDirection: "horizontal" | "vertical" | "none";
+  canRotate: boolean;
+};
+
+export type FurnitureMeasurement = {
+  corners90: boolean;
+  wallMaterial: "concrete" | "brick" | "drywall" | "other" | "";
+  gasRiser: boolean;
+  waterOutlets: boolean;
+  ventilation: boolean;
+  floor: number | null;
+  freightElevator: boolean;
+  notes: string;
+};
+
+export type FurnitureClaim = {
+  id: string;
+  partName: string;
+  reason: string;
+  status: "open" | "resolved";
+  createdAt: string;
+};
+
+export type FurnitureLaborLine = {
+  id: string;
+  stage: "cutting" | "edging" | "assembly" | "installation";
+  master: string;
+  quantity: number;
+  ratePerUnit: number;
+  amount: number;
+};
 
 export type FurnitureOrderConfiguration = {
   layout: "straight" | "corner" | "u-shaped" | "island" | "wardrobe";
@@ -59,6 +108,7 @@ export const furnitureMaterialsTable = pgTable(
     unit: text("unit").notNull(),
     pricePerUnit: integer("price_per_unit").notNull(),
     stock: real("stock").notNull().default(0),
+    minimumStock: real("minimum_stock").notNull().default(5),
     texture: text("texture").notNull().default("oak"),
     durability: text("durability").notNull(),
     available: boolean("available").notNull().default(true),
@@ -124,6 +174,26 @@ export const furnitureOrdersTable = pgTable(
       .notNull(),
     items: jsonb("items").$type<FurnitureOrderItem[]>().notNull().default([]),
     note: text("note").notNull().default(""),
+    productionStage: text("production_stage")
+      .$type<FurnitureProductionStage>()
+      .notNull()
+      .default("measure_project"),
+    plannedInstallDate: date("planned_install_date", { mode: "string" }),
+    prepaymentAmount: integer("prepayment_amount").notNull().default(0),
+    technicianComment: text("technician_comment").notNull().default("Демонстрационный заказ"),
+    measurement: jsonb("measurement").$type<FurnitureMeasurement>().notNull().default({
+      corners90: false,
+      wallMaterial: "",
+      gasRiser: false,
+      waterOutlets: false,
+      ventilation: false,
+      floor: null,
+      freightElevator: false,
+      notes: "",
+    }),
+    parts: jsonb("parts").$type<FurnitureOrderPart[]>().notNull().default([]),
+    claims: jsonb("claims").$type<FurnitureClaim[]>().notNull().default([]),
+    labor: jsonb("labor").$type<FurnitureLaborLine[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -140,7 +210,79 @@ export const furnitureOrdersTable = pgTable(
   }),
 );
 
+export const furnitureMaterialReservationsTable = pgTable(
+  "furniture_material_reservations",
+  {
+    id: serial("id").primaryKey(),
+    orderId: integer("order_id")
+      .notNull()
+      .references(() => furnitureOrdersTable.id, { onDelete: "cascade" }),
+    materialId: integer("material_id")
+      .notNull()
+      .references(() => furnitureMaterialsTable.id, { onDelete: "cascade" }),
+    quantity: real("quantity").notNull(),
+    state: text("state")
+      .$type<"reserved" | "consumed" | "released">()
+      .notNull()
+      .default("reserved"),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => ({
+    orderMaterialUnique: uniqueIndex("furniture_material_reservations_order_material_uidx").on(
+      table.orderId,
+      table.materialId,
+    ),
+    materialStateIdx: index("furniture_material_reservations_material_state_idx").on(
+      table.materialId,
+      table.state,
+    ),
+  }),
+);
+
+export const furnitureLaborRatesTable = pgTable("furniture_labor_rates", {
+  stage: text("stage")
+    .$type<FurnitureLaborLine["stage"]>()
+    .primaryKey(),
+  master: text("master").notNull(),
+  unit: text("unit").notNull(),
+  ratePerUnit: integer("rate_per_unit").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+export const furnitureSupplierRequestsTable = pgTable(
+  "furniture_supplier_requests",
+  {
+    id: serial("id").primaryKey(),
+    materialId: integer("material_id")
+      .notNull()
+      .references(() => furnitureMaterialsTable.id, { onDelete: "cascade" }),
+    quantity: real("quantity").notNull(),
+    note: text("note").notNull().default("Демонстрационный черновик"),
+    state: text("state").notNull().default("draft"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => ({
+    stateCreatedIdx: index("furniture_supplier_requests_state_created_idx").on(
+      table.state,
+      table.createdAt,
+    ),
+  }),
+);
+
 export type FurnitureMaterial = typeof furnitureMaterialsTable.$inferSelect;
 export type FurnitureProduct = typeof furnitureProductsTable.$inferSelect;
 export type FurnitureProject = typeof furnitureProjectsTable.$inferSelect;
 export type FurnitureOrder = typeof furnitureOrdersTable.$inferSelect;
+export type FurnitureMaterialReservation =
+  typeof furnitureMaterialReservationsTable.$inferSelect;
+export type FurnitureLaborRate = typeof furnitureLaborRatesTable.$inferSelect;
+export type FurnitureSupplierRequest =
+  typeof furnitureSupplierRequestsTable.$inferSelect;
