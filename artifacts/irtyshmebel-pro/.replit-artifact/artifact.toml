@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/irtyshmebel-pro/"
+title = "ИртышМебель Про"
+description = "Адаптивная платформа мебельной фабрики в Омске: клиентская витрина, конструктор кухни и шкафов, каталог и магазин, связанные с CRM и управлением цехом."
+version = "1.0.0"
+id = "artifacts/irtyshmebel-pro"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/irtyshmebel-pro/" ]
+localPort = 22264
+
+[services.development]
+run = "pnpm --filter @workspace/irtyshmebel-pro run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/irtyshmebel-pro", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/irtyshmebel-pro/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22264"
+BASE_PATH = "/irtyshmebel-pro/"
