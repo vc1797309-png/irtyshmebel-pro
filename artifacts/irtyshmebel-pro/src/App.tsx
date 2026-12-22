@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
@@ -48,7 +48,11 @@ import {
 import type { FurnitureOrder, FurnitureOrderConfiguration, FurnitureOrderInputLeadSource, FurnitureOrderStatus, FurnitureProduct, FurniturePart, FurnitureMeasurement, FurnitureProductionStage } from '@workspace/api-client-react';
 import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, ClipboardList, Clock3, Cuboid, FileText, Layers3, Menu, Minus, Package, Plus, Printer, Ruler, ShoppingBag, SlidersHorizontal, Sofa, Sparkles, X, ChartNoAxesCombined, Scissors, Truck, Wrench, ClipboardCheck, Save, PlusCircle, Search, UserRoundCog, TrendingUp } from 'lucide-react';
 import { Link, Route, Switch, Router as WouterRouter } from 'wouter';
-import { AnalyticsFinance } from '@/components/AnalyticsFinance';
+const AnalyticsFinance = lazy(() =>
+  import('@/components/AnalyticsFinance').then(({ AnalyticsFinance: component }) => ({
+    default: component,
+  })),
+);
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30000, retry: 1 } } });
 const fmt = (n: number) => `${new Intl.NumberFormat('ru-RU').format(n)} ₽`;
@@ -437,7 +441,7 @@ function WorkshopSuite() {
       {flash && <div className="suite-toast" role="status"><Check size={16}/>{flash}</div>}
       {(ordersQ.isLoading || materialsQ.isLoading) && <div className="suite-skeleton"><i/><i/><i/><i/></div>}
       {(ordersQ.isError || materialsQ.isError) && <Retry message="Не удалось загрузить рабочие данные." onRetry={() => { ordersQ.refetch(); materialsQ.refetch(); }}/>}
-      {section === 'analytics' && <div className="suite-content suite-analytics-content"><AnalyticsFinance
+      {section === 'analytics' && <div className="suite-content suite-analytics-content"><Suspense fallback={<div className="suite-skeleton" role="status" aria-label="Загрузка аналитики"><i/><i/><i/></div>}><AnalyticsFinance
         data={analytics}
         period={analyticsPeriod}
         onPeriodChange={setAnalyticsPeriod}
@@ -451,7 +455,7 @@ function WorkshopSuite() {
           setSection('stock');
           notify('Позиция перенесена в форму черновика закупки.');
         }}
-      /></div>}
+      /></Suspense></div>}
       {section === 'overview' && <div className="suite-content">
         <div className="suite-kpis">{[
           ['Заказов в работе', orders.filter(o => o.status !== 'completed').length, 'от заявки до монтажа'],
