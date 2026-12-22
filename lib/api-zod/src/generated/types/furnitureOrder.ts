@@ -36,7 +36,10 @@ export interface FurnitureOrder {
   plannedInstallDate: Date | null;
   /** @minimum 0 */
   prepaymentAmount: number;
+  leadSource: string;
   technicianComment: string;
+  /** @nullable */
+  completedAt: Date | null;
   measurement: FurnitureMeasurement;
   parts: FurniturePart[];
   claims: FurnitureClaim[];

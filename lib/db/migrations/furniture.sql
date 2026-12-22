@@ -79,11 +79,25 @@ ALTER TABLE furniture_orders
   ADD COLUMN IF NOT EXISTS production_stage text NOT NULL DEFAULT 'measure_project',
   ADD COLUMN IF NOT EXISTS planned_install_date date,
   ADD COLUMN IF NOT EXISTS prepayment_amount integer NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS lead_source text NOT NULL DEFAULT 'Сайт',
   ADD COLUMN IF NOT EXISTS technician_comment text NOT NULL DEFAULT 'Демонстрационный заказ',
+  ADD COLUMN IF NOT EXISTS completed_at timestamptz,
   ADD COLUMN IF NOT EXISTS measurement jsonb NOT NULL DEFAULT '{"corners90":false,"wallMaterial":"","gasRiser":false,"waterOutlets":false,"ventilation":false,"floor":null,"freightElevator":false,"notes":""}'::jsonb,
   ADD COLUMN IF NOT EXISTS parts jsonb NOT NULL DEFAULT '[]'::jsonb,
   ADD COLUMN IF NOT EXISTS claims jsonb NOT NULL DEFAULT '[]'::jsonb,
   ADD COLUMN IF NOT EXISTS labor jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+UPDATE furniture_orders
+SET lead_source = 'Яндекс.Директ'
+WHERE order_number = 'ИМ-2026-041' AND lead_source = 'Сайт';
+
+UPDATE furniture_orders
+SET lead_source = '2ГИС'
+WHERE order_number = 'ИМ-2026-042' AND lead_source = 'Сайт';
+
+UPDATE furniture_orders
+SET lead_source = 'Интернет-магазин'
+WHERE order_number = 'ИМ-2026-043' AND lead_source = 'Сайт';
 
 CREATE TABLE IF NOT EXISTS furniture_material_reservations (
   id serial PRIMARY KEY,

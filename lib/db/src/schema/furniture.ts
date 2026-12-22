@@ -71,6 +71,8 @@ export type FurnitureClaim = {
   reason: string;
   status: "open" | "resolved";
   createdAt: string;
+  estimatedLoss?: number;
+  responsibleMaster?: string | null;
 };
 
 export type FurnitureLaborLine = {
@@ -180,7 +182,9 @@ export const furnitureOrdersTable = pgTable(
       .default("measure_project"),
     plannedInstallDate: date("planned_install_date", { mode: "string" }),
     prepaymentAmount: integer("prepayment_amount").notNull().default(0),
+    leadSource: text("lead_source").notNull().default("Сайт"),
     technicianComment: text("technician_comment").notNull().default("Демонстрационный заказ"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
     measurement: jsonb("measurement").$type<FurnitureMeasurement>().notNull().default({
       corners90: false,
       wallMaterial: "",

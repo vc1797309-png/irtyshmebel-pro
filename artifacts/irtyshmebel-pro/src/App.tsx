@@ -45,9 +45,10 @@ import {
   useUpdateFurnitureMaterial,
   useUpdateFurnitureOrder,
 } from '@workspace/api-client-react';
-import type { FurnitureOrder, FurnitureOrderConfiguration, FurnitureOrderStatus, FurnitureProduct, FurniturePart, FurnitureMeasurement, FurnitureProductionStage } from '@workspace/api-client-react';
-import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, ClipboardList, Clock3, Cuboid, FileText, Layers3, Menu, Minus, Package, Plus, Printer, Ruler, ShoppingBag, SlidersHorizontal, Sofa, Sparkles, X, ChartNoAxesCombined, Scissors, Truck, Wrench, ClipboardCheck, Save, PlusCircle, Search, UserRoundCog } from 'lucide-react';
+import type { FurnitureOrder, FurnitureOrderConfiguration, FurnitureOrderInputLeadSource, FurnitureOrderStatus, FurnitureProduct, FurniturePart, FurnitureMeasurement, FurnitureProductionStage } from '@workspace/api-client-react';
+import { ArrowDownRight, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleAlert, ClipboardList, Clock3, Cuboid, FileText, Layers3, Menu, Minus, Package, Plus, Printer, Ruler, ShoppingBag, SlidersHorizontal, Sofa, Sparkles, X, ChartNoAxesCombined, Scissors, Truck, Wrench, ClipboardCheck, Save, PlusCircle, Search, UserRoundCog, TrendingUp } from 'lucide-react';
 import { Link, Route, Switch, Router as WouterRouter } from 'wouter';
+import { AnalyticsFinance } from '@/components/AnalyticsFinance';
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30000, retry: 1 } } });
 const fmt = (n: number) => `${new Intl.NumberFormat('ru-RU').format(n)} ₽`;
@@ -64,6 +65,15 @@ function assetUrl(path?: string | null) {
   if (!path) return '';
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
   return `${appBase}/${path.replace(/^\/+/, '')}`;
+}
+function detectFurnitureLeadSource(): FurnitureOrderInputLeadSource {
+  const source = new URLSearchParams(window.location.search).get('utm_source')?.toLowerCase() ?? '';
+  const referrer = document.referrer.toLowerCase();
+  if (source.includes('yandex') || referrer.includes('yandex')) return 'Яндекс.Директ';
+  if (source.includes('2gis') || referrer.includes('2gis')) return '2ГИС';
+  if (source.includes('avito') || referrer.includes('avito')) return 'Авито';
+  if (source.includes('referral') || source.includes('recommend')) return 'Сарафанное радио';
+  return 'Сайт';
 }
 
 function App() {
@@ -144,6 +154,7 @@ function Storefront() {
       address: customer.address.trim() ? `${customer.address.trim()}, этаж ${customer.floor}, ${customer.elevator ? 'лифт есть' : 'лифта нет'}` : `Этаж ${customer.floor}, ${customer.elevator ? 'лифт есть' : 'лифта нет'}`,
       productName,
       summary: `${orderKind === 'store' ? `Готовая мебель: ${cart.map((i) => `${i.product.name} × ${i.quantity}`).join(', ')}` : `${furnitureType === 'wardrobe' ? 'Шкафная система' : layout === 'corner' ? 'Угловая кухня' : layout === 'straight' ? 'Прямая кухня' : layout === 'u-shaped' ? 'П-образная кухня' : 'Кухня с островом'} · ${width} × ${depth} мм${mezzanine ? ' · с антресолью' : ''}`} · доставка ${deliveryFee} ₽ · этаж ${customer.floor} · ${customer.elevator ? 'лифт есть' : `без лифта +${floorFee} ₽`} · ${customer.assembly ? `сборка ${assemblyFee} ₽` : 'без сборки'}`,
+      leadSource: detectFurnitureLeadSource(),
       totalPrice: shownPrice,
       configuration: config,
       items: orderKind === 'store' ? cart.map(({ product, quantity }) => ({ productId: product.id, name: product.name, quantity, unitPrice: product.price })) : [],
@@ -153,6 +164,7 @@ function Storefront() {
         qc.invalidateQueries({ queryKey: getGetFurnitureOrdersQueryKey() });
         qc.invalidateQueries({ queryKey: getGetFurnitureDashboardQueryKey() });
         qc.invalidateQueries({ queryKey: getGetFurnitureProductsQueryKey() });
+        qc.invalidateQueries({ queryKey: getGetFurnitureAnalyticsQueryKey() });
         setNotice('Заявка отправлена. Скоро свяжемся, чтобы обсудить детали.');
         setCheckout(false); setCartOpen(false); setCart([]);
       },
@@ -169,7 +181,7 @@ function Storefront() {
       totalPrice: 0, configuration: { layout: 'straight', widthMm: 600, depthMm: 300, materialIds: sampleIds, appliances: ['Запрос образцов'], mezzanine: false },
       items: [], consent: customer.consent,
     } }, {
-      onSuccess: () => { qc.invalidateQueries({ queryKey: getGetFurnitureOrdersQueryKey() }); qc.invalidateQueries({ queryKey: getGetFurnitureDashboardQueryKey() }); setSampleModal(false); setNotice('Запрос образцов отправлен в демо-CRM.'); },
+      onSuccess: () => { qc.invalidateQueries({ queryKey: getGetFurnitureOrdersQueryKey() }); qc.invalidateQueries({ queryKey: getGetFurnitureDashboardQueryKey() }); qc.invalidateQueries({ queryKey: getGetFurnitureAnalyticsQueryKey() }); setSampleModal(false); setNotice('Запрос образцов отправлен в демо-CRM.'); },
       onError: () => setNotice('Не удалось отправить запрос. Проверьте данные и попробуйте ещё раз.'),
     });
   };
@@ -281,6 +293,7 @@ function Workshop() {
   const invalidateOrderData = () => {
     qc.invalidateQueries({ queryKey: getGetFurnitureOrdersQueryKey() });
     qc.invalidateQueries({ queryKey: getGetFurnitureDashboardQueryKey() });
+    qc.invalidateQueries({ queryKey: getGetFurnitureAnalyticsQueryKey() });
     if (selectedId) qc.invalidateQueries({ queryKey: getGetFurnitureOrderQueryKey(selectedId) });
   };
   const moveOrder = (order: FurnitureOrder, status: FurnitureOrderStatus) => updateOrder.mutate({ orderId: order.id, data: { status } }, { onSuccess: invalidateOrderData });
@@ -289,7 +302,7 @@ function Workshop() {
     const draft = materialDraft[id];
     if (!m || !draft) return;
     updateMaterial.mutate({ materialId: id, data: { pricePerUnit: Number(draft.price), stock: Number(draft.stock) } }, {
-      onSuccess: () => { qc.invalidateQueries({ queryKey: getGetFurnitureMaterialsQueryKey() }); setSavedId(id); window.setTimeout(() => setSavedId(null), 2200); },
+      onSuccess: () => { qc.invalidateQueries({ queryKey: getGetFurnitureMaterialsQueryKey() }); qc.invalidateQueries({ queryKey: getGetFurnitureAnalyticsQueryKey() }); setSavedId(id); window.setTimeout(() => setSavedId(null), 2200); },
     });
   };
   const updateDraft = (id: number, key: 'price' | 'stock', value: string, current: { pricePerUnit: number; stock: number }) => setMaterialDraft((d) => ({ ...d, [id]: { price: d[id]?.price ?? String(current.pricePerUnit), stock: d[id]?.stock ?? String(current.stock), [key]: value } }));
@@ -321,21 +334,22 @@ function Workshop() {
 function WorkshopSuite() {
   const qc = useQueryClient();
   const [role, setRole] = useState<'owner' | 'designer-manager' | 'technologist'>('owner');
-  const [section, setSection] = useState<'overview' | 'orders' | 'cutting' | 'stock' | 'claims' | 'documents'>('overview');
+  const [section, setSection] = useState<'overview' | 'analytics' | 'orders' | 'cutting' | 'stock' | 'claims' | 'documents'>('overview');
+  const [analyticsPeriod, setAnalyticsPeriod] = useState<'current-month' | 'quarter' | 'year'>('current-month');
   const [orderId, setOrderId] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [parts, setParts] = useState<FurniturePart[]>([]);
   const [activeSheet, setActiveSheet] = useState(1);
   const [selectedPartId, setSelectedPartId] = useState<string | null>(null);
   const [measurement, setMeasurement] = useState<FurnitureMeasurement | null>(null);
-  const [claim, setClaim] = useState({ partName: '', reason: '' });
+  const [claim, setClaim] = useState({ partName: '', reason: '', estimatedLoss: 0, responsibleMaster: '' });
   const [supplierDraft, setSupplierDraft] = useState({ materialId: '', quantity: '1', note: '' });
   const [flash, setFlash] = useState('');
   const [docKind, setDocKind] = useState<'contract' | 'invoice' | 'route' | 'act'>('contract');
   const ordersQ = useGetFurnitureOrders();
   const materialsQ = useGetFurnitureMaterials();
   const runtimeQ = useGetFurnitureRuntime({ query: { queryKey: getGetFurnitureRuntimeQueryKey() } });
-  const analyticsQ = useGetFurnitureAnalytics({ query: { queryKey: getGetFurnitureAnalyticsQueryKey() } });
+  const analyticsQ = useGetFurnitureAnalytics({ period: analyticsPeriod }, { query: { queryKey: getGetFurnitureAnalyticsQueryKey({ period: analyticsPeriod }), staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false } });
   const suppliersQ = useGetFurnitureSupplierRequests({ query: { queryKey: getGetFurnitureSupplierRequestsQueryKey() } });
   const laborRatesQ = useGetFurnitureLaborRates({ query: { queryKey: getGetFurnitureLaborRatesQueryKey() } });
   const activeId = orderId ?? ordersQ.data?.[0]?.id ?? 0;
@@ -364,7 +378,7 @@ function WorkshopSuite() {
   const notify = (text: string) => { setFlash(text); window.setTimeout(() => setFlash(''), 3000); };
   const saveStage = (stage: FurnitureProductionStage) => {
     if (!activeId) return;
-    updateProduction.mutate({ orderId: activeId, data: { productionStage: stage } }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetFurnitureProductionQueryKey(activeId) }); qc.invalidateQueries({ queryKey: getGetFurnitureOrdersQueryKey() }); notify('Этап производства сохранён.'); } });
+    updateProduction.mutate({ orderId: activeId, data: { productionStage: stage } }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetFurnitureProductionQueryKey(activeId) }); qc.invalidateQueries({ queryKey: getGetFurnitureOrdersQueryKey() }); qc.invalidateQueries({ queryKey: getGetFurnitureAnalyticsQueryKey() }); notify('Этап производства сохранён.'); } });
   };
   const saveCutParts = () => saveParts.mutate({ orderId: activeId, data: { parts: currentParts } }, { onSuccess: () => { setParts([]); setActiveSheet(1); qc.invalidateQueries({ queryKey: getGetFurnitureOrderPartsQueryKey(activeId) }); qc.invalidateQueries({ queryKey: getGetFurnitureCutPlanQueryKey(activeId) }); notify('Карта деталей сохранена и пересчитана.'); } });
   const saveMeasure = () => { if (!measurement) return; saveMeasurement.mutate({ orderId: activeId, data: measurement }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetFurnitureMeasurementQueryKey(activeId) }); notify('Чек-лист замера сохранён.'); } }); };
@@ -391,7 +405,7 @@ function WorkshopSuite() {
   const saveSupplier = () => {
     const materialId = Number(supplierDraft.materialId);
     if (!materialId || Number(supplierDraft.quantity) <= 0) return;
-    createSupplier.mutate({ data: { materialId, quantity: Number(supplierDraft.quantity), note: supplierDraft.note } }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetFurnitureSupplierRequestsQueryKey() }); setSupplierDraft({ materialId: '', quantity: '1', note: '' }); notify('Черновик запроса сохранён. Поставщику не отправляли.'); } });
+    createSupplier.mutate({ data: { materialId, quantity: Number(supplierDraft.quantity), note: supplierDraft.note } }, { onSuccess: () => { qc.invalidateQueries({ queryKey: getGetFurnitureSupplierRequestsQueryKey() }); qc.invalidateQueries({ queryKey: getGetFurnitureAnalyticsQueryKey() }); setSupplierDraft({ materialId: '', quantity: '1', note: '' }); notify('Черновик запроса сохранён. Поставщику не отправляли.'); } });
   };
   const cancelOrder = () => {
     if (!activeId || !window.confirm('Отменить заказ в демо-CRM? Зарезервированный материал будет возвращён в свободный остаток.')) return;
@@ -401,6 +415,7 @@ function WorkshopSuite() {
         qc.invalidateQueries({ queryKey: getGetFurnitureOrdersQueryKey() });
         qc.invalidateQueries({ queryKey: getGetFurnitureMaterialsQueryKey() });
         qc.invalidateQueries({ queryKey: getGetFurnitureDashboardQueryKey() });
+        qc.invalidateQueries({ queryKey: getGetFurnitureAnalyticsQueryKey() });
         notify('Заказ отменён, резерв снят.');
       },
     });
@@ -411,17 +426,32 @@ function WorkshopSuite() {
       <Link href="/" className="brand crm-brand" data-testid="link-customer-site"><span className="brand-mark"><Sofa size={20} /></span><span>Иртыш<span className="brand-light">мебель</span><small>цех · CRM</small></span></Link>
       <div className="suite-workshop-badge"><span>ОМ</span><div><b>Производство</b><small>Омск · демо-контур</small></div></div>
       <span className="suite-nav-label">Рабочие разделы</span>
-      {([['overview','Обзор и аналитика',ChartNoAxesCombined],['orders','Заказы и этапы',ClipboardList],['cutting','Раскрой деталей',Scissors],['stock','Склад и закупки',Package],['claims','Рекламации',CircleAlert],['documents','Документы',FileText]] as const).map(([key, label, Icon]) => <button key={key} className={`suite-nav ${section === key ? 'active' : ''}`} onClick={() => setSection(key)} data-testid={`nav-${key}`}><Icon size={17}/>{label}{key === 'claims' && orders.reduce((n,o) => n + o.claims.filter(c => c.status === 'open').length, 0) > 0 && <b>{orders.reduce((n,o) => n + o.claims.filter(c => c.status === 'open').length, 0)}</b>}</button>)}
+      {([['overview','Обзор',ChartNoAxesCombined],['analytics','Аналитика и финансы',TrendingUp],['orders','Заказы и этапы',ClipboardList],['cutting','Раскрой деталей',Scissors],['stock','Склад и закупки',Package],['claims','Рекламации',CircleAlert],['documents','Документы',FileText]] as const).map(([key, label, Icon]) => <button key={key} className={`suite-nav ${section === key ? 'active' : ''}`} onClick={() => setSection(key)} data-testid={`nav-${key}`}><Icon size={17}/>{label}{key === 'claims' && orders.reduce((n,o) => n + o.claims.filter(c => c.status === 'open').length, 0) > 0 && <b>{orders.reduce((n,o) => n + o.claims.filter(c => c.status === 'open').length, 0)}</b>}</button>)}
       <div className="suite-sidebar-foot"><CircleAlert size={15}/><span>Демо-среда.<br/>Изменения не защищены авторизацией.</span></div>
     </aside>
     <section className="suite-main">
-      <header className="suite-header"><div><span className="suite-crumb">Мастерская <ArrowRight size={13}/> {section === 'overview' ? 'Обзор' : section === 'orders' ? 'Заказы' : section === 'cutting' ? 'Раскрой' : section === 'stock' ? 'Склад' : section === 'claims' ? 'Рекламации' : 'Документы'}</span><h1>{section === 'overview' ? 'Пульс производства' : section === 'orders' ? 'Заказы в работе' : section === 'cutting' ? 'Карта раскроя' : section === 'stock' ? 'Материалы и поставки' : section === 'claims' ? 'Срочные рекламации' : 'Печать и документы'}</h1></div><label className="role-switch"><UserRoundCog size={16}/><span>Режим просмотра</span><select aria-label="Демо-роль" value={role} onChange={(e) => setRole(e.target.value as typeof role)}><option value="owner">Владелец</option><option value="designer-manager">Дизайнер-менеджер</option><option value="technologist">Технолог</option></select></label></header>
+      <header className="suite-header"><div><span className="suite-crumb">Мастерская <ArrowRight size={13}/> {section === 'overview' ? 'Обзор' : section === 'analytics' ? 'Аналитика и финансы' : section === 'orders' ? 'Заказы' : section === 'cutting' ? 'Раскрой' : section === 'stock' ? 'Склад' : section === 'claims' ? 'Рекламации' : 'Документы'}</span><h1>{section === 'overview' ? 'Пульс производства' : section === 'analytics' ? 'Аналитика и финансы' : section === 'orders' ? 'Заказы в работе' : section === 'cutting' ? 'Карта раскроя' : section === 'stock' ? 'Материалы и поставки' : section === 'claims' ? 'Срочные рекламации' : 'Печать и документы'}</h1></div><label className="role-switch"><UserRoundCog size={16}/><span>Режим просмотра</span><select aria-label="Демо-роль" value={role} onChange={(e) => setRole(e.target.value as typeof role)}><option value="owner">Владелец</option><option value="designer-manager">Дизайнер-менеджер</option><option value="technologist">Технолог</option></select></label></header>
       <div className="suite-role-note"><b>{roleName}</b><span>Роль переключается только для демонстрации интерфейса; это не система доступа.</span></div>
       {runtimeQ.data?.persistent === false && <div className="suite-memory-warning"><CircleAlert size={16}/><span><b>Хранение в памяти процесса.</b> Изменения могут исчезнуть после перезапуска сервера и не сохраняются постоянно.</span></div>}
       {runtimeQ.isError && <div className="suite-memory-warning"><CircleAlert size={16}/><span>Не удалось проверить режим хранения. Считайте данные временными и демонстрационными.</span></div>}
       {flash && <div className="suite-toast" role="status"><Check size={16}/>{flash}</div>}
       {(ordersQ.isLoading || materialsQ.isLoading) && <div className="suite-skeleton"><i/><i/><i/><i/></div>}
       {(ordersQ.isError || materialsQ.isError) && <Retry message="Не удалось загрузить рабочие данные." onRetry={() => { ordersQ.refetch(); materialsQ.refetch(); }}/>}
+      {section === 'analytics' && <div className="suite-content suite-analytics-content"><AnalyticsFinance
+        data={analytics}
+        period={analyticsPeriod}
+        onPeriodChange={setAnalyticsPeriod}
+        loading={analyticsQ.isLoading || analyticsQ.isFetching}
+        error={analyticsQ.isError}
+        updatedAt={analyticsQ.dataUpdatedAt}
+        onRefresh={() => { void analyticsQ.refetch(); }}
+        onRetry={() => { void analyticsQ.refetch(); }}
+        onSupplierDraft={(materialId, quantity) => {
+          setSupplierDraft({ materialId: String(materialId), quantity: String(Math.max(1, quantity)), note: 'Черновик по прогнозу нехватки на 14 дней.' });
+          setSection('stock');
+          notify('Позиция перенесена в форму черновика закупки.');
+        }}
+      /></div>}
       {section === 'overview' && <div className="suite-content">
         <div className="suite-kpis">{[
           ['Заказов в работе', orders.filter(o => o.status !== 'completed').length, 'от заявки до монтажа'],
@@ -479,7 +509,7 @@ function WorkshopSuite() {
         <div className="suite-stock-bottom"><section className="suite-card supplier-create"><div className="suite-card-head"><div><span className="suite-kicker">Только черновик</span><h2>Запрос поставщику</h2></div></div><label>Материал<select value={supplierDraft.materialId} onChange={e=>setSupplierDraft({...supplierDraft,materialId:e.target.value})}><option value="">Выберите материал</option>{materials.map(m=><option value={m.id} key={m.id}>{m.name}</option>)}</select></label><div className="supplier-fields"><label>Количество<input type="number" min="1" value={supplierDraft.quantity} onChange={e=>setSupplierDraft({...supplierDraft,quantity:e.target.value})}/></label><label>Примечание<input value={supplierDraft.note} onChange={e=>setSupplierDraft({...supplierDraft,note:e.target.value})} placeholder="Например: ближайшая поставка"/></label></div><button className="suite-primary" onClick={saveSupplier} disabled={!supplierDraft.materialId||createSupplier.isPending}><Save size={14}/>Сохранить черновик</button><p>Ничего не отправляется по почте или поставщику.</p></section><section className="suite-card"><div className="suite-card-head"><div><span className="suite-kicker">Очередь</span><h2>Черновики запросов</h2></div></div>{suppliersQ.data?.length ? suppliersQ.data.map(r=><div className="supplier-request" key={r.id}><span><b>{r.materialName}</b><small>{r.createdAt.slice(0,10)} · {r.state}</small></span><strong>{r.quantity}</strong></div>) : <div className="suite-empty">Сохранённых черновиков пока нет.</div>}</section></div>
       </div>}
       {section === 'claims' && <div className="suite-content"><div className="suite-claim-grid"><section className="suite-card"><div className="suite-card-head"><div><span className="suite-kicker">Контроль качества</span><h2>Открытые рекламации</h2></div><CircleAlert size={18}/></div>{orders.flatMap(o=>o.claims.filter(c=>c.status==='open').map(c=>({o,c}))).length ? orders.flatMap(o=>o.claims.filter(c=>c.status==='open').map(c=>({o,c}))).map(({o,c})=><article className="suite-claim" key={c.id}><span className="claim-priority">ОТКРЫТА</span><b>{c.partName}</b><p>{c.reason}</p><small>{o.orderNumber} · {o.productName} · {c.createdAt.slice(0,10)}</small><button onClick={()=>{setOrderId(o.id);setSection('orders')}}>Открыть заказ <ArrowRight size={13}/></button></article>) : <div className="suite-empty">Открытых рекламаций нет. Хорошая смена.</div>}</section>
-        <section className="suite-card"><div className="suite-card-head"><div><span className="suite-kicker">Новая запись</span><h2>Зафиксировать проблему</h2></div></div><label>Заказ<select value={orderId ?? ''} onChange={e=>setOrderId(Number(e.target.value))}><option value="">Выберите заказ</option>{orders.map(o=><option key={o.id} value={o.id}>{o.orderNumber} · {o.productName}</option>)}</select></label><label>Деталь / узел<input value={claim.partName} onChange={e=>setClaim({...claim,partName:e.target.value})} placeholder="Фасад 02"/></label><label>Описание<textarea value={claim.reason} onChange={e=>setClaim({...claim,reason:e.target.value})} placeholder="Что требуется исправить?"/></label><button className="suite-primary" disabled={!orderId||claim.partName.trim().length<1||claim.reason.trim().length<4||createClaim.isPending} onClick={()=>createClaim.mutate({orderId:orderId!,data:claim},{onSuccess:()=>{qc.invalidateQueries({queryKey:getGetFurnitureOrderQueryKey(orderId!)});qc.invalidateQueries({queryKey:getGetFurnitureOrdersQueryKey()});setClaim({partName:'',reason:''});notify('Рекламация добавлена в заказ.')}})}><PlusCircle size={14}/>Добавить рекламацию</button></section></div></div>}
+        <section className="suite-card"><div className="suite-card-head"><div><span className="suite-kicker">Новая запись</span><h2>Зафиксировать проблему</h2></div></div><label>Заказ<select value={orderId ?? ''} onChange={e=>setOrderId(Number(e.target.value))}><option value="">Выберите заказ</option>{orders.map(o=><option key={o.id} value={o.id}>{o.orderNumber} · {o.productName}</option>)}</select></label><label>Деталь / узел<input value={claim.partName} onChange={e=>setClaim({...claim,partName:e.target.value})} placeholder="Фасад 02"/></label><label>Описание<textarea value={claim.reason} onChange={e=>setClaim({...claim,reason:e.target.value})} placeholder="Что требуется исправить?"/></label><label>Оценка потерь, ₽<input type="number" min="0" step="100" value={claim.estimatedLoss} onChange={e=>setClaim({...claim,estimatedLoss:Number(e.target.value)})} data-testid="input-claim-estimated-loss"/></label><label>Ответственный<select value={claim.responsibleMaster} onChange={e=>setClaim({...claim,responsibleMaster:e.target.value})} data-testid="select-claim-responsible"><option value="">Не указан</option>{[...new Set((laborRatesQ.data ?? []).map(rate=>rate.master))].map(master=><option key={master} value={master}>{master}</option>)}</select></label><button className="suite-primary" disabled={!orderId||claim.partName.trim().length<1||claim.reason.trim().length<4||createClaim.isPending} onClick={()=>createClaim.mutate({orderId:orderId!,data:claim},{onSuccess:()=>{qc.invalidateQueries({queryKey:getGetFurnitureOrderQueryKey(orderId!)});qc.invalidateQueries({queryKey:getGetFurnitureOrdersQueryKey()});qc.invalidateQueries({queryKey:getGetFurnitureAnalyticsQueryKey()});setClaim({partName:'',reason:'',estimatedLoss:0,responsibleMaster:''});notify('Рекламация добавлена в заказ.')}})}><PlusCircle size={14}/>Добавить рекламацию</button></section></div></div>}
       {section === 'documents' && <div className="suite-content"><div className="suite-doc-layout"><section className="suite-card"><div className="suite-card-head"><div><span className="suite-kicker">Печать</span><h2>Комплект производственных документов</h2><p>Шаблоны с демонстрационными реквизитами и без реального платежа.</p></div><Printer size={19}/></div><label className="doc-order-select">Заказ для печати<select value={orderId ?? ''} onChange={e=>setOrderId(Number(e.target.value))}><option value="">Выберите заказ</option>{orders.map(o=><option key={o.id} value={o.id}>{o.orderNumber} · {o.productName}</option>)}</select></label><div className="suite-doc-buttons"><button onClick={()=>nextPrint('contract')} disabled={!order}><FileText size={17}/><span><b>Договор + спецификация</b><small>Состав, стоимость и подписи</small></span><Printer size={15}/></button><button onClick={()=>nextPrint('invoice')} disabled={!order}><ClipboardCheck size={17}/><span><b>Счёт на предоплату 50%</b><small>Демо-счёт · без оплаты</small></span><Printer size={15}/></button><button onClick={()=>nextPrint('route')} disabled={!order}><Wrench size={17}/><span><b>Маршрутный лист цеха</b><small>Операции, мастер, контроль</small></span><Printer size={15}/></button><button onClick={()=>nextPrint('act')} disabled={!order}><Check size={17}/><span><b>Акт приёмки</b><small>Демо-шаблон передачи изделия</small></span><Printer size={15}/></button></div></section><aside className="suite-doc-warning"><CircleAlert size={21}/><b>Только макеты</b><p>Нет реальных реквизитов, QR-кода оплаты, платёжной ссылки или юридической силы. Любой QR и данные документа должны быть явно помечены как демонстрационные.</p><span>Для печати используйте системный диалог браузера.</span></aside></div>
         {order && <article className="suite-print"><header><b>ИртышМебель Про · ДЕМО-ДОКУМЕНТ</b><span>Синтетические данные · не оферта · оплата не подключена</span></header><h1 className="suite-print-title">{docKind === 'contract' ? 'Договор и спецификация' : docKind === 'invoice' ? 'Счёт на предоплату 50%' : docKind === 'route' ? 'Маршрутный лист цеха' : 'Акт приёмки'}</h1><p>Заказ {order.orderNumber} · {order.productName}</p>{docKind === 'route' ? <><p>Этап производства: {activeProduction ? stageLabels[activeProduction.productionStage] : stageLabels[order.productionStage]}</p><p>Плановый монтаж: {fmtDateShort(activeProduction?.plannedInstallDate)}</p><p>Замер и проект __________ Раскрой __________ Кромление __________</p><p>Сборка __________ Контроль __________ Установка __________</p>{(laborQ.data ?? order.labor).map(line=><p key={line.id}>{line.stage} · {line.master} · {line.quantity} · {fmt(line.amount)}</p>)}</> : docKind === 'act' ? <><p>Изделие передано заказчику в демонстрационном сценарии.</p><p>Комплектность: {order.summary}</p><p>Замечания: __________________________________________________</p><p>Заказчик __________ Исполнитель __________ Дата __________</p></> : <><p>{order.summary}</p><table><tbody><tr><th>Описание</th><th>Размер / кол-во</th><th>Сумма</th></tr><tr><td>{order.productName}</td><td>{order.configuration.widthMm} × {order.configuration.depthMm} мм · 1</td><td>{fmt(order.totalPrice)}</td></tr></tbody></table>{docKind === 'invoice' ? <><h2 className="suite-print-amount">К оплате по демонстрационному счёту: {fmt(order.totalPrice * .5)} (50%)</h2><p>Демо-реквизиты отсутствуют. Не переводите деньги. QR-оплата недоступна.</p></> : <><h2>Стоимость по спецификации: {fmt(order.totalPrice)}</h2><p>Подписи / отметки: __________________________________________________</p></>}</>}<footer>Макет документа — не имеет юридической силы. Все данные синтетические.</footer></article>}
       </div>}

@@ -31,6 +31,7 @@ import {
   SaveFurnitureOrderPartsBody,
   SaveFurnitureOrderPartsParams,
   SaveFurnitureOrderPartsResponse,
+  GetFurnitureAnalyticsQueryParams,
   TrackFurnitureOrderQueryParams,
   TrackFurnitureOrderResponse,
   UpdateFurnitureLaborRateBody,
@@ -58,6 +59,7 @@ import { Router, type IRouter } from "express";
 import { calculateCutPlan, demoPartTemplates } from "../lib/cutting";
 import {
   ensureFurnitureSeeds,
+  quantityForMaterial,
   StockShortageError,
   updateFurnitureOrderStage,
 } from "./furniture";
@@ -104,15 +106,6 @@ function serializeProduction(order: FurnitureOrder) {
     balanceAmount: Math.max(0, order.totalPrice - order.prepaymentAmount),
     technicianComment: order.technicianComment,
   };
-}
-
-function estimateMaterialQuantity(order: FurnitureOrder, unit: string) {
-  const area = (order.configuration.widthMm * order.configuration.depthMm) / 1_000_000;
-  if (unit.includes("м²")) return Math.max(0.1, Number((area * 1.2).toFixed(2)));
-  if (unit.includes("п.м")) {
-    return Math.max(0.1, Number((order.configuration.widthMm / 1000).toFixed(2)));
-  }
-  return 1;
 }
 
 async function laborLines(order: FurnitureOrder): Promise<FurnitureLaborLine[]> {
@@ -203,81 +196,367 @@ router.get("/furniture/track", async (req, res): Promise<void> => {
   );
 });
 
-router.get("/furniture/analytics", async (_req, res): Promise<void> => {
+function dateRange(period: "current-month" | "quarter" | "year", now: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Omsk",
+    year: "numeric",
+    month: "numeric",
+  }).formatToParts(now);
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value) - 1;
+  const span = period === "year" ? 12 : period === "quarter" ? 3 : 1;
+  const startMonth = period === "year" ? 0 : period === "quarter" ? Math.floor(month / 3) * 3 : month;
+  const start = Date.UTC(year, startMonth, 1) - 6 * 60 * 60 * 1000;
+  const end = Date.UTC(year, startMonth + span, 1) - 6 * 60 * 60 * 1000;
+  return { start: new Date(start), end: new Date(end), previousStart: new Date(start - (end - start)), span };
+}
+
+function inRange(order: FurnitureOrder, start: Date, end: Date) {
+  const created = order.createdAt.getTime();
+  return created >= start.getTime() && created < end.getTime() && order.status !== "cancelled";
+}
+
+function safePercent(value: number, total: number) {
+  return total ? Number(((value / total) * 100).toFixed(1)) : 0;
+}
+
+function productCategory(order: FurnitureOrder) {
+  if (order.kind === "store") return "Готовая мебель из интернет-магазина";
+  if (order.configuration.layout === "corner") return "Угловые кухни";
+  if (order.productName.toLocaleLowerCase("ru-RU").includes("кух")) return "Прямые кухни";
+  if (/шкаф|гардероб/i.test(order.productName)) return "Шкафы-купе и гардеробные";
+  return "Готовая мебель из интернет-магазина";
+}
+
+function claimCategory(reason: string) {
+  if (/замер|размер/i.test(reason)) return "Ошибка замера";
+  if (/скол|распил|рез/i.test(reason)) return "Скол при распиле";
+  if (/фурнитур|петл|направляющ/i.test(reason)) return "Недопоставка фурнитуры";
+  return reason.trim().slice(0, 60) || "Другая причина";
+}
+
+router.get("/furniture/analytics", async (req, res): Promise<void> => {
   await ensureFurnitureSeeds();
-  const [orders, materials, reservations, rates] = await Promise.all([
+  const query = GetFurnitureAnalyticsQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+  const period = query.data.period ?? "current-month";
+  const [orders, materials, reservations] = await Promise.all([
     db.select().from(furnitureOrdersTable),
     db.select().from(furnitureMaterialsTable),
     db.select().from(furnitureMaterialReservationsTable)
       .where(eq(furnitureMaterialReservationsTable.state, "reserved")),
-    db.select().from(furnitureLaborRatesTable),
   ]);
   const now = new Date();
-  const monthOrders = orders.filter((order) => {
-    const created = new Date(order.createdAt);
-    return created.getFullYear() === now.getFullYear() &&
-      created.getMonth() === now.getMonth() &&
-      order.status !== "cancelled";
-  });
+  const range = dateRange(period, now);
+  const liveOrders = orders.filter((order) => order.status !== "cancelled");
+  const periodOrders = liveOrders.filter((order) => inRange(order, range.start, range.end));
+  const previousOrders = liveOrders.filter((order) => inRange(order, range.previousStart, range.start));
   const byMaterialId = new Map(materials.map((material) => [material.id, material]));
-  const reservedStockValue = Math.round(
-    reservations.reduce((sum, reservation) => {
-      const material = byMaterialId.get(reservation.materialId);
-      return sum + (material ? reservation.quantity * material.pricePerUnit : 0);
-    }, 0),
-  );
-  const rateMap = new Map(rates.map((rate) => [rate.stage, rate]));
-  const orderCosts = await Promise.all(
-    monthOrders.map(async (order) => {
-      const selectedMaterials = materials.filter((material) =>
-        order.configuration.materialIds.includes(material.id),
-      );
-      const materialsCost = Math.round(
-        selectedMaterials
-          .filter((material) => material.category !== "hardware")
-          .reduce(
-            (sum, material) =>
-              sum + material.pricePerUnit * estimateMaterialQuantity(order, material.unit),
-            0,
-          ),
-      );
-      const hardwareCost = Math.round(
-        selectedMaterials
-          .filter((material) => material.category === "hardware")
-          .reduce((sum, material) => sum + material.pricePerUnit, 0),
-      );
-      const lines = await laborLines(order);
-      const piecework = lines.reduce((sum, line) => sum + line.amount, 0);
-      const factoryProfit = order.totalPrice - materialsCost - hardwareCost - piecework;
-      return {
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        materials: materialsCost,
-        hardware: hardwareCost,
-        piecework,
-        factoryProfit,
-        marginPercent: order.totalPrice
-          ? Number(((factoryProfit / order.totalPrice) * 100).toFixed(1))
-          : 0,
-      };
-    }),
-  );
-  const revenue = monthOrders.reduce((sum, order) => sum + order.totalPrice, 0);
-  const averageMarginPercent = orderCosts.length
-    ? Number(
-        (
-          orderCosts.reduce((sum, row) => sum + row.marginPercent, 0) /
-          orderCosts.length
-        ).toFixed(1),
-      )
+  const reservedByMaterial = new Map<number, number>();
+  for (const reservation of reservations) {
+    reservedByMaterial.set(
+      reservation.materialId,
+      (reservedByMaterial.get(reservation.materialId) ?? 0) + reservation.quantity,
+    );
+  }
+  const reservedStockValue = Math.round(reservations.reduce((sum, reservation) => {
+    const material = byMaterialId.get(reservation.materialId);
+    return sum + (material ? reservation.quantity * material.pricePerUnit : 0);
+  }, 0));
+
+  const allCosts = await Promise.all(liveOrders.map(async (order) => {
+    const selectedMaterials = materials.filter((material) =>
+      order.configuration.materialIds.includes(material.id),
+    );
+    const materialsCost = Math.round(selectedMaterials
+      .filter((material) => material.category !== "hardware")
+      .reduce((sum, material) => sum + material.pricePerUnit * quantityForMaterial(order, material), 0));
+    const hardwareCost = Math.round(selectedMaterials
+      .filter((material) => material.category === "hardware")
+      .reduce((sum, material) => sum + material.pricePerUnit * quantityForMaterial(order, material), 0));
+    const lines = await laborLines(order);
+    const piecework = lines.reduce((sum, line) => sum + line.amount, 0);
+    const estimatedDefectLoss = order.claims.reduce((sum, claim) => sum + (claim.estimatedLoss ?? 0), 0);
+    const cost = materialsCost + hardwareCost + piecework;
+    const profit = order.totalPrice - cost - estimatedDefectLoss;
+    return {
+      order,
+      materials: materialsCost,
+      hardware: hardwareCost,
+      piecework,
+      cost,
+      profit,
+      defectLoss: estimatedDefectLoss,
+      marginPercent: safePercent(profit, order.totalPrice),
+      lines,
+    };
+  }));
+  const costByOrderId = new Map(allCosts.map((row) => [row.order.id, row]));
+  const periodCosts = periodOrders.map((order) => costByOrderId.get(order.id)!).filter(Boolean);
+  const previousCosts = previousOrders.map((order) => costByOrderId.get(order.id)!).filter(Boolean);
+  const sumRevenue = (rows: FurnitureOrder[]) => rows.reduce((sum, order) => sum + order.totalPrice, 0);
+  const sumProfit = (rows: typeof periodCosts) => rows.reduce((sum, row) => sum + row.profit, 0);
+  const revenue = sumRevenue(periodOrders);
+  const previousRevenue = sumRevenue(previousOrders);
+  const profit = sumProfit(periodCosts);
+  const previousProfit = sumProfit(previousCosts);
+  const totalDefectLoss = periodCosts.reduce((sum, row) => sum + row.defectLoss, 0);
+  const averageMarginPercent = periodCosts.length
+    ? Number((periodCosts.reduce((sum, row) => sum + row.marginPercent, 0) / periodCosts.length).toFixed(1))
     : 0;
-  const activeWorkshop = orders.filter((order) =>
-    ["workshop", "assembly"].includes(order.status),
-  ).length;
+  const completed = periodOrders.filter((order) => order.status === "completed");
+  const averageCycleDays = completed.length
+    ? Number((completed.reduce((sum, order) => {
+        const finished = order.completedAt ?? order.updatedAt;
+        return sum + Math.max(0, (finished.getTime() - order.createdAt.getTime()) / 86_400_000);
+      }, 0) / completed.length).toFixed(1))
+    : 0;
+  const receivables = periodOrders
+    .reduce((sum, order) => sum + Math.max(0, order.totalPrice - order.prepaymentAmount), 0);
+  const percentChange = (current: number, previous: number) =>
+    previous ? Number((((current - previous) / previous) * 100).toFixed(1)) : null;
+
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
+  const monthlyTrend = Array.from({ length: 6 }, (_, index) => {
+    const start = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + index, 1));
+    const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+    const monthOrders = liveOrders.filter((order) =>
+      order.createdAt.getTime() >= start.getTime() && order.createdAt.getTime() < end.getTime(),
+    );
+    const monthCosts = monthOrders.map((order) => costByOrderId.get(order.id)!).filter(Boolean);
+    const monthRevenue = sumRevenue(monthOrders);
+    const cost = monthCosts.reduce((sum, row) => sum + row.cost + row.defectLoss, 0);
+    return {
+      month: new Intl.DateTimeFormat("ru-RU", { month: "short", timeZone: "Asia/Omsk" }).format(start),
+      revenue: monthRevenue,
+      cost,
+      profit: monthRevenue - cost,
+    };
+  });
+
+  const categoryNames = ["Угловые кухни", "Прямые кухни", "Шкафы-купе и гардеробные", "Готовая мебель из интернет-магазина"];
+  const productMix = categoryNames.map((category) => {
+    const rows = periodOrders.filter((order) => productCategory(order) === category);
+    const categoryRevenue = sumRevenue(rows);
+    return {
+      category,
+      revenue: categoryRevenue,
+      sharePercent: safePercent(categoryRevenue, revenue),
+      averageCheck: rows.length ? Math.round(categoryRevenue / rows.length) : 0,
+    };
+  });
+  const customOrders = periodOrders.filter((order) => order.kind === "custom");
+  const funnelCounts = [
+    { stage: "Калькулятор на сайте", count: customOrders.length },
+    { stage: "Замер", count: customOrders.filter((order) => order.status !== "new").length },
+    { stage: "Договор", count: customOrders.filter((order) => ["workshop", "assembly", "delivery", "completed"].includes(order.status)).length },
+    { stage: "Сдача акта", count: customOrders.filter((order) => order.status === "completed").length },
+  ];
+  const funnel = funnelCounts.map((step) => ({
+    ...step,
+    conversionPercent: safePercent(step.count, funnelCounts[0]?.count ?? 0),
+  }));
+  const sourceCounts = new Map<string, number>();
+  for (const order of periodOrders) {
+    const source = order.leadSource || (order.kind === "store" ? "Интернет-магазин" : "Сайт");
+    sourceCounts.set(source, (sourceCounts.get(source) ?? 0) + 1);
+  }
+  const leadSources = ["Яндекс.Директ", "2ГИС", "Сарафанное радио", "Авито", "Сайт", "Интернет-магазин"]
+    .map((source) => ({ source, count: sourceCounts.get(source) ?? 0 }));
+
+  const activeOrders = liveOrders.filter((order) => !["new", "measure"].includes(order.status));
+  const centerDefinitions = [
+    { name: "Распил ЧПУ", stages: ["cutting"], capacity: 5 },
+    { name: "Кромкооблицовка", stages: ["cutting"], capacity: 6 },
+    { name: "Присадка и сборка", stages: ["assembly_check"], capacity: 4 },
+    { name: "Покраска МДФ", stages: ["materials", "cutting"], capacity: 5 },
+    { name: "Бригады монтажа в Омске", stages: ["delivery_install"], capacity: 4 },
+  ];
+  const workCenters = centerDefinitions.map((center) => {
+    const jobs = activeOrders.filter((order) => center.stages.includes(order.productionStage)).length;
+    return { name: center.name, activeJobs: jobs, loadPercent: Math.min(150, Math.round((jobs / center.capacity) * 100)) };
+  });
+  const roleByStage: Record<FurnitureLaborLine["stage"], string> = {
+    cutting: "Распиловщик",
+    edging: "Кромщик",
+    assembly: "Сборщик",
+    installation: "Монтажник",
+  };
+  const payrollMap = new Map<string, {
+    employee: string;
+    role: string;
+    orders: Set<number>;
+    piecework: number;
+    closedSheets: number;
+    defectDeductions: number;
+  }>();
+  for (const { order, lines } of periodCosts) {
+    for (const line of lines) {
+      const row = payrollMap.get(line.master) ?? {
+        employee: line.master,
+        role: roleByStage[line.stage],
+        orders: new Set<number>(),
+        piecework: 0,
+        closedSheets: 0,
+        defectDeductions: 0,
+      };
+      row.piecework += line.amount;
+      if (order.status === "completed") row.orders.add(order.id);
+      if (line.stage === "cutting" && order.status !== "new" && order.status !== "measure") {
+        const area = order.parts.reduce((sum, part) => sum + part.widthMm * part.heightMm * part.quantity, 0);
+        row.closedSheets += Math.max(1, Math.ceil(area / (2800 * 2070)));
+      }
+      row.defectDeductions += order.claims
+        .filter((claim) => claim.responsibleMaster === line.master)
+        .reduce((sum, claim) => sum + (claim.estimatedLoss ?? 0), 0);
+      payrollMap.set(line.master, row);
+    }
+  }
+  const payroll = [...payrollMap.values()].map((row) => ({
+    employee: row.employee,
+    role: row.role,
+    closedOrders: row.orders.size,
+    closedSheets: row.closedSheets,
+    piecework: Math.round(row.piecework),
+    qualityBonus: 0,
+    defectDeductions: Math.round(row.defectDeductions),
+    totalPay: Math.max(0, Math.round(row.piecework - row.defectDeductions)),
+  }));
+  for (const role of ["Дизайнер-замерщик", "Маляр"]) {
+    if (!payroll.some((row) => row.role === role)) {
+      payroll.push({ employee: "Нет начислений", role, closedOrders: 0, closedSheets: 0, piecework: 0, qualityBonus: 0, defectDeductions: 0, totalPay: 0 });
+    }
+  }
+
+  const claimMap = new Map<string, { reason: string; count: number; loss: number }>();
+  for (const order of periodOrders) {
+    for (const claim of order.claims) {
+      const reason = claimCategory(claim.reason);
+      const row = claimMap.get(reason) ?? { reason, count: 0, loss: 0 };
+      row.count += 1;
+      row.loss += claim.estimatedLoss ?? 0;
+      claimMap.set(reason, row);
+    }
+  }
+  const claimReasons = [...claimMap.values()].sort((a, b) => b.count - a.count);
+
+  const materialTurnover = new Map<number, number>();
+  const materialMargins = new Map<number, number[]>();
+  for (const row of periodCosts) {
+    for (const materialId of row.order.configuration.materialIds) {
+      const material = byMaterialId.get(materialId);
+      if (!material) continue;
+      const amount = quantityForMaterial(row.order, material) * material.pricePerUnit;
+      materialTurnover.set(materialId, (materialTurnover.get(materialId) ?? 0) + amount);
+      materialMargins.set(materialId, [...(materialMargins.get(materialId) ?? []), row.marginPercent]);
+    }
+  }
+  const materialRows = materials.map((material) => {
+    const free = Math.max(0, material.stock - (reservedByMaterial.get(material.id) ?? 0));
+    const turnover = materialTurnover.get(material.id) ?? 0;
+    const margins = materialMargins.get(material.id) ?? [];
+    return {
+      materialId: material.id,
+      name: material.name,
+      brand: material.brand,
+      turnover,
+      marginPercent: margins.length ? Number((margins.reduce((sum, value) => sum + value, 0) / margins.length).toFixed(1)) : 0,
+      free,
+      minimum: material.minimumStock,
+      liquidity: free < material.minimumStock ? "shortage" as const : free > material.minimumStock * 4 ? "excess" as const : "normal" as const,
+    };
+  }).sort((a, b) => b.turnover - a.turnover);
+  const totalMaterialTurnover = materialRows.reduce((sum, row) => sum + row.turnover, 0);
+  let cumulativeTurnover = 0;
+  const abcMaterials = materialRows.map((row) => {
+    cumulativeTurnover += row.turnover;
+    const share = safePercent(row.turnover, totalMaterialTurnover);
+    const cumulativeShare = safePercent(cumulativeTurnover, totalMaterialTurnover);
+    return {
+      materialId: row.materialId,
+      name: row.name,
+      brand: row.brand,
+      turnover: Number(row.turnover.toFixed(1)),
+      marginPercent: row.marginPercent,
+      liquidity: row.liquidity,
+      abcClass: totalMaterialTurnover === 0 ? "C" as const : cumulativeShare <= 80 ? "A" as const : cumulativeShare <= 95 ? "B" as const : "C" as const,
+      share,
+    };
+  });
+  const omskDate = (date: Date) => {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Omsk",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const year = parts.find((part) => part.type === "year")?.value;
+    const month = parts.find((part) => part.type === "month")?.value;
+    const day = parts.find((part) => part.type === "day")?.value;
+    return `${year}-${month}-${day}`;
+  };
+  const forecastStart = omskDate(now);
+  const forecastEnd = omskDate(new Date(now.getTime() + 14 * 86_400_000));
+  const stockForecast = materials.map((material) => {
+    const needed = liveOrders
+      .filter((order) => !["completed", "cancelled"].includes(order.status))
+      .filter((order) =>
+        order.plannedInstallDate != null &&
+        order.plannedInstallDate >= forecastStart &&
+        order.plannedInstallDate <= forecastEnd,
+      )
+      .filter((order) => order.configuration.materialIds.includes(material.id))
+      .reduce((sum, order) => sum + quantityForMaterial(order, material), 0);
+    const available = Math.max(0, material.stock - (reservedByMaterial.get(material.id) ?? 0));
+    return {
+      materialId: material.id,
+      name: material.name,
+      unit: material.unit,
+      needed: Number(needed.toFixed(2)),
+      available: Number(available.toFixed(2)),
+      shortage: Number(Math.max(0, needed - available).toFixed(2)),
+    };
+  }).filter((row) => row.needed > 0).sort((a, b) => b.shortage - a.shortage);
+
+  const orderCosts = periodCosts.map((row) => ({
+    orderId: row.order.id,
+    orderNumber: row.order.orderNumber,
+    materials: row.materials,
+    hardware: row.hardware,
+    piecework: row.piecework,
+    factoryProfit: row.profit,
+    marginPercent: row.marginPercent,
+  }));
   const response = GetFurnitureAnalyticsResponse.parse({
+    period,
+    demoData: true,
     monthlyRevenue: revenue,
     averageMarginPercent,
-    cuttingLoadPercent: Math.min(100, activeWorkshop * 12),
+    cuttingLoadPercent: workCenters[0]?.loadPercent ?? 0,
+    kpis: {
+      revenue,
+      revenueChangePercent: percentChange(revenue, previousRevenue),
+      receivables,
+      netProfit: profit,
+      profitChangePercent: percentChange(profit, previousProfit),
+      marginPercent: averageMarginPercent,
+      averageOrder: periodOrders.length ? Math.round(revenue / periodOrders.length) : 0,
+      averageCycleDays,
+      defectLoss: totalDefectLoss,
+      defectLossPercent: safePercent(totalDefectLoss, revenue),
+    },
+    monthlyTrend,
+    productMix,
+    funnel,
+    leadSources,
+    workCenters,
+    payroll,
+    claimReasons,
+    abcMaterials,
+    stockForecast,
     reservedStockValue,
     orderCosts,
   });
@@ -538,6 +817,8 @@ router.post("/furniture/orders/:orderId/claims", async (req, res): Promise<void>
     reason: body.data.reason.trim(),
     status: "open",
     createdAt: new Date().toISOString(),
+    estimatedLoss: body.data.estimatedLoss ?? 0,
+    responsibleMaster: body.data.responsibleMaster ?? null,
   };
   await db
     .update(furnitureOrdersTable)

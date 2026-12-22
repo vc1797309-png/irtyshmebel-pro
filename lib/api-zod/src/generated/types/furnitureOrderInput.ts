@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { FurnitureOrderConfiguration } from './furnitureOrderConfiguration';
+import type { FurnitureOrderInputLeadSource } from './furnitureOrderInputLeadSource';
 import type { FurnitureOrderItem } from './furnitureOrderItem';
 import type { FurnitureOrderKind } from './furnitureOrderKind';
 
@@ -41,6 +42,7 @@ export interface FurnitureOrderInput {
      * @maxLength 2000
      */
   summary: string;
+  leadSource?: FurnitureOrderInputLeadSource;
   /** @minimum 0 */
   totalPrice: number;
   configuration: FurnitureOrderConfiguration;

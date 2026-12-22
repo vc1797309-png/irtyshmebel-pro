@@ -162,6 +162,7 @@ import type {
   GetDeliveryDispatchParams,
   GetDeliveryOrdersParams,
   GetDeliveryTariffsParams,
+  GetFurnitureAnalyticsParams,
   GetFurnitureMaterialsParams,
   GetFurnitureOrdersParams,
   GetFurnitureProductsParams,
@@ -15813,20 +15814,27 @@ export function useTrackFurnitureOrder<TData = Awaited<ReturnType<typeof trackFu
 
 
 
-export const getGetFurnitureAnalyticsUrl = () => {
+export const getGetFurnitureAnalyticsUrl = (params?: GetFurnitureAnalyticsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/furniture/analytics`
+  return stringifiedParams.length > 0 ? `/api/furniture/analytics?${stringifiedParams}` : `/api/furniture/analytics`
 }
 
 /**
- * @summary Read demonstration workshop and cost analytics
+ * @summary Read filtered demonstration workshop and finance analytics
  */
-export const getFurnitureAnalytics = async ( options?: Parameters<typeof customFetch>[1]): Promise<FurnitureAnalytics> => {
+export const getFurnitureAnalytics = async (params?: GetFurnitureAnalyticsParams, options?: Parameters<typeof customFetch>[1]): Promise<FurnitureAnalytics> => {
 
-  return customFetch<FurnitureAnalytics>(getGetFurnitureAnalyticsUrl(),
+  return customFetch<FurnitureAnalytics>(getGetFurnitureAnalyticsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -15839,23 +15847,23 @@ export const getFurnitureAnalytics = async ( options?: Parameters<typeof customF
 
 
 
-export const getGetFurnitureAnalyticsQueryKey = () => {
+export const getGetFurnitureAnalyticsQueryKey = (params?: GetFurnitureAnalyticsParams,) => {
     return [
-    `/api/furniture/analytics`
+    `/api/furniture/analytics`, ...(params ? [params] : [])
     ] as const;
     }
 
 
-export const getGetFurnitureAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetFurnitureAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>(params?: GetFurnitureAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureAnalyticsQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetFurnitureAnalyticsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureAnalytics>>> = ({ signal }) => getFurnitureAnalytics({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFurnitureAnalytics>>> = ({ signal }) => getFurnitureAnalytics(params, { signal, ...requestOptions });
 
 
 
@@ -15869,7 +15877,7 @@ export type GetFurnitureAnalyticsQueryError = ErrorType<unknown>
 
 
 export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>> & Pick<
+ params: undefined |  GetFurnitureAnalyticsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getFurnitureAnalytics>>,
           TError,
@@ -15879,7 +15887,7 @@ export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFu
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>> & Pick<
+ params?: GetFurnitureAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getFurnitureAnalytics>>,
           TError,
@@ -15889,19 +15897,19 @@ export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFu
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetFurnitureAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Read demonstration workshop and cost analytics
+ * @summary Read filtered demonstration workshop and finance analytics
  */
 
 export function useGetFurnitureAnalytics<TData = Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ params?: GetFurnitureAnalyticsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFurnitureAnalytics>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetFurnitureAnalyticsQueryOptions(options)
+  const queryOptions = getGetFurnitureAnalyticsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

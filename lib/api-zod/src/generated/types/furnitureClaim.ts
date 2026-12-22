@@ -13,4 +13,8 @@ export interface FurnitureClaim {
   reason: string;
   status: FurnitureClaimStatus;
   createdAt: Date;
+  /** @minimum 0 */
+  estimatedLoss?: number;
+  /** @nullable */
+  responsibleMaster?: string | null;
 }

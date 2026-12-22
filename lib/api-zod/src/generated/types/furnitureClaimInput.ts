@@ -17,4 +17,8 @@ export interface FurnitureClaimInput {
      * @maxLength 500
      */
   reason: string;
+  /** @minimum 0 */
+  estimatedLoss?: number;
+  /** @nullable */
+  responsibleMaster?: string | null;
 }

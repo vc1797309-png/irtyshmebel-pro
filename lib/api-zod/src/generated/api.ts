@@ -4632,6 +4632,8 @@ export const getFurnitureOrdersResponsePartsItemHeightMmMax = 2070;
 
 export const getFurnitureOrdersResponsePartsItemQuantityMax = 200;
 
+export const getFurnitureOrdersResponseClaimsItemEstimatedLossMin = 0;
+
 export const getFurnitureOrdersResponseLaborItemQuantityMin = 0;
 
 export const getFurnitureOrdersResponseLaborItemRatePerUnitMin = 0;
@@ -4670,7 +4672,9 @@ export const GetFurnitureOrdersResponseItem = zod.object({
   "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
   "plannedInstallDate": zod.coerce.date().nullable(),
   "prepaymentAmount": zod.int().min(getFurnitureOrdersResponsePrepaymentAmountMin),
+  "leadSource": zod.string(),
   "technicianComment": zod.string(),
+  "completedAt": zod.coerce.date().nullable(),
   "measurement": zod.object({
   "corners90": zod.boolean(),
   "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
@@ -4696,7 +4700,9 @@ export const GetFurnitureOrdersResponseItem = zod.object({
   "partName": zod.string(),
   "reason": zod.string(),
   "status": zod.enum(['open', 'resolved']),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "estimatedLoss": zod.int().min(getFurnitureOrdersResponseClaimsItemEstimatedLossMin).optional(),
+  "responsibleMaster": zod.string().nullish()
 })),
   "labor": zod.array(zod.object({
   "id": zod.string(),
@@ -4755,6 +4761,7 @@ export const CreateFurnitureOrderBody = zod.object({
   "address": zod.string().max(createFurnitureOrderBodyAddressMax).nullish(),
   "productName": zod.string().min(createFurnitureOrderBodyProductNameMin).max(createFurnitureOrderBodyProductNameMax),
   "summary": zod.string().min(createFurnitureOrderBodySummaryMin).max(createFurnitureOrderBodySummaryMax),
+  "leadSource": zod.enum(['Яндекс.Директ', '2ГИС', 'Сарафанное радио', 'Авито', 'Сайт']).optional(),
   "totalPrice": zod.int().min(createFurnitureOrderBodyTotalPriceMin),
   "configuration": zod.object({
   "layout": zod.enum(['straight', 'corner', 'u-shaped', 'island', 'wardrobe']),
@@ -4796,6 +4803,8 @@ export const createFurnitureOrderResponsePartsItemHeightMmMax = 2070;
 
 export const createFurnitureOrderResponsePartsItemQuantityMax = 200;
 
+export const createFurnitureOrderResponseClaimsItemEstimatedLossMin = 0;
+
 export const createFurnitureOrderResponseLaborItemQuantityMin = 0;
 
 export const createFurnitureOrderResponseLaborItemRatePerUnitMin = 0;
@@ -4834,7 +4843,9 @@ export const CreateFurnitureOrderResponse = zod.object({
   "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
   "plannedInstallDate": zod.coerce.date().nullable(),
   "prepaymentAmount": zod.int().min(createFurnitureOrderResponsePrepaymentAmountMin),
+  "leadSource": zod.string(),
   "technicianComment": zod.string(),
+  "completedAt": zod.coerce.date().nullable(),
   "measurement": zod.object({
   "corners90": zod.boolean(),
   "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
@@ -4860,7 +4871,9 @@ export const CreateFurnitureOrderResponse = zod.object({
   "partName": zod.string(),
   "reason": zod.string(),
   "status": zod.enum(['open', 'resolved']),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "estimatedLoss": zod.int().min(createFurnitureOrderResponseClaimsItemEstimatedLossMin).optional(),
+  "responsibleMaster": zod.string().nullish()
 })),
   "labor": zod.array(zod.object({
   "id": zod.string(),
@@ -4908,6 +4921,8 @@ export const getFurnitureOrderResponsePartsItemHeightMmMax = 2070;
 
 export const getFurnitureOrderResponsePartsItemQuantityMax = 200;
 
+export const getFurnitureOrderResponseClaimsItemEstimatedLossMin = 0;
+
 export const getFurnitureOrderResponseLaborItemQuantityMin = 0;
 
 export const getFurnitureOrderResponseLaborItemRatePerUnitMin = 0;
@@ -4946,7 +4961,9 @@ export const GetFurnitureOrderResponse = zod.object({
   "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
   "plannedInstallDate": zod.coerce.date().nullable(),
   "prepaymentAmount": zod.int().min(getFurnitureOrderResponsePrepaymentAmountMin),
+  "leadSource": zod.string(),
   "technicianComment": zod.string(),
+  "completedAt": zod.coerce.date().nullable(),
   "measurement": zod.object({
   "corners90": zod.boolean(),
   "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
@@ -4972,7 +4989,9 @@ export const GetFurnitureOrderResponse = zod.object({
   "partName": zod.string(),
   "reason": zod.string(),
   "status": zod.enum(['open', 'resolved']),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "estimatedLoss": zod.int().min(getFurnitureOrderResponseClaimsItemEstimatedLossMin).optional(),
+  "responsibleMaster": zod.string().nullish()
 })),
   "labor": zod.array(zod.object({
   "id": zod.string(),
@@ -5029,6 +5048,8 @@ export const updateFurnitureOrderResponsePartsItemHeightMmMax = 2070;
 
 export const updateFurnitureOrderResponsePartsItemQuantityMax = 200;
 
+export const updateFurnitureOrderResponseClaimsItemEstimatedLossMin = 0;
+
 export const updateFurnitureOrderResponseLaborItemQuantityMin = 0;
 
 export const updateFurnitureOrderResponseLaborItemRatePerUnitMin = 0;
@@ -5067,7 +5088,9 @@ export const UpdateFurnitureOrderResponse = zod.object({
   "productionStage": zod.enum(['measure_project', 'materials', 'cutting', 'assembly_check', 'delivery_install']),
   "plannedInstallDate": zod.coerce.date().nullable(),
   "prepaymentAmount": zod.int().min(updateFurnitureOrderResponsePrepaymentAmountMin),
+  "leadSource": zod.string(),
   "technicianComment": zod.string(),
+  "completedAt": zod.coerce.date().nullable(),
   "measurement": zod.object({
   "corners90": zod.boolean(),
   "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
@@ -5093,7 +5116,9 @@ export const UpdateFurnitureOrderResponse = zod.object({
   "partName": zod.string(),
   "reason": zod.string(),
   "status": zod.enum(['open', 'resolved']),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "estimatedLoss": zod.int().min(updateFurnitureOrderResponseClaimsItemEstimatedLossMin).optional(),
+  "responsibleMaster": zod.string().nullish()
 })),
   "labor": zod.array(zod.object({
   "id": zod.string(),
@@ -5159,12 +5184,90 @@ export const TrackFurnitureOrderResponse = zod.object({
 
 
 /**
- * @summary Read demonstration workshop and cost analytics
+ * @summary Read filtered demonstration workshop and finance analytics
  */
+export const getFurnitureAnalyticsQueryPeriodDefault = `current-month`;
+
+export const GetFurnitureAnalyticsQueryParams = zod.object({
+  "period": zod.enum(['current-month', 'quarter', 'year']).default(getFurnitureAnalyticsQueryPeriodDefault)
+})
+
 export const GetFurnitureAnalyticsResponse = zod.object({
+  "period": zod.enum(['current-month', 'quarter', 'year']),
+  "demoData": zod.boolean(),
   "monthlyRevenue": zod.int(),
   "averageMarginPercent": zod.number(),
   "cuttingLoadPercent": zod.number(),
+  "kpis": zod.object({
+  "revenue": zod.int(),
+  "revenueChangePercent": zod.number().nullable(),
+  "receivables": zod.int(),
+  "netProfit": zod.int(),
+  "profitChangePercent": zod.number().nullable(),
+  "marginPercent": zod.number(),
+  "averageOrder": zod.int(),
+  "averageCycleDays": zod.number(),
+  "defectLoss": zod.int(),
+  "defectLossPercent": zod.number()
+}),
+  "monthlyTrend": zod.array(zod.object({
+  "month": zod.string(),
+  "revenue": zod.int(),
+  "cost": zod.int(),
+  "profit": zod.int()
+})),
+  "productMix": zod.array(zod.object({
+  "category": zod.string(),
+  "revenue": zod.int(),
+  "sharePercent": zod.number(),
+  "averageCheck": zod.int()
+})),
+  "funnel": zod.array(zod.object({
+  "stage": zod.string(),
+  "count": zod.int(),
+  "conversionPercent": zod.number()
+})),
+  "leadSources": zod.array(zod.object({
+  "source": zod.string(),
+  "count": zod.int()
+})),
+  "workCenters": zod.array(zod.object({
+  "name": zod.string(),
+  "loadPercent": zod.number(),
+  "activeJobs": zod.int()
+})),
+  "payroll": zod.array(zod.object({
+  "employee": zod.string(),
+  "role": zod.string(),
+  "closedOrders": zod.int(),
+  "closedSheets": zod.int(),
+  "piecework": zod.int(),
+  "qualityBonus": zod.int(),
+  "defectDeductions": zod.int(),
+  "totalPay": zod.int()
+})),
+  "claimReasons": zod.array(zod.object({
+  "reason": zod.string(),
+  "count": zod.int(),
+  "loss": zod.int()
+})),
+  "abcMaterials": zod.array(zod.object({
+  "materialId": zod.int(),
+  "name": zod.string(),
+  "brand": zod.string(),
+  "abcClass": zod.enum(['A', 'B', 'C']),
+  "turnover": zod.number(),
+  "marginPercent": zod.number(),
+  "liquidity": zod.enum(['normal', 'shortage', 'excess'])
+})),
+  "stockForecast": zod.array(zod.object({
+  "materialId": zod.int(),
+  "name": zod.string(),
+  "unit": zod.string(),
+  "needed": zod.number(),
+  "available": zod.number(),
+  "shortage": zod.number()
+})),
   "reservedStockValue": zod.int(),
   "orderCosts": zod.array(zod.object({
   "orderId": zod.int(),
@@ -5488,19 +5591,30 @@ export const createFurnitureClaimBodyPartNameMax = 100;
 export const createFurnitureClaimBodyReasonMin = 4;
 export const createFurnitureClaimBodyReasonMax = 500;
 
+export const createFurnitureClaimBodyEstimatedLossDefault = 0;
+export const createFurnitureClaimBodyEstimatedLossMin = 0;
+
 
 
 export const CreateFurnitureClaimBody = zod.object({
   "partName": zod.string().min(1).max(createFurnitureClaimBodyPartNameMax),
-  "reason": zod.string().min(createFurnitureClaimBodyReasonMin).max(createFurnitureClaimBodyReasonMax)
+  "reason": zod.string().min(createFurnitureClaimBodyReasonMin).max(createFurnitureClaimBodyReasonMax),
+  "estimatedLoss": zod.int().min(createFurnitureClaimBodyEstimatedLossMin).default(createFurnitureClaimBodyEstimatedLossDefault),
+  "responsibleMaster": zod.string().nullish()
 })
+
+export const createFurnitureClaimResponseEstimatedLossMin = 0;
+
+
 
 export const CreateFurnitureClaimResponse = zod.object({
   "id": zod.string(),
   "partName": zod.string(),
   "reason": zod.string(),
   "status": zod.enum(['open', 'resolved']),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "estimatedLoss": zod.int().min(createFurnitureClaimResponseEstimatedLossMin).optional(),
+  "responsibleMaster": zod.string().nullish()
 })
 
 

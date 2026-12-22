@@ -5,12 +5,35 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { FurnitureAnalyticsClaimReason } from './furnitureAnalyticsClaimReason';
+import type { FurnitureAnalyticsFunnelStep } from './furnitureAnalyticsFunnelStep';
+import type { FurnitureAnalyticsKpis } from './furnitureAnalyticsKpis';
+import type { FurnitureAnalyticsLeadSource } from './furnitureAnalyticsLeadSource';
+import type { FurnitureAnalyticsMaterial } from './furnitureAnalyticsMaterial';
+import type { FurnitureAnalyticsPayrollRow } from './furnitureAnalyticsPayrollRow';
+import type { FurnitureAnalyticsPeriod } from './furnitureAnalyticsPeriod';
+import type { FurnitureAnalyticsProductMix } from './furnitureAnalyticsProductMix';
+import type { FurnitureAnalyticsStockForecast } from './furnitureAnalyticsStockForecast';
+import type { FurnitureAnalyticsTrendPoint } from './furnitureAnalyticsTrendPoint';
+import type { FurnitureAnalyticsWorkCenter } from './furnitureAnalyticsWorkCenter';
 import type { FurnitureOrderCost } from './furnitureOrderCost';
 
 export interface FurnitureAnalytics {
+  period: FurnitureAnalyticsPeriod;
+  demoData: boolean;
   monthlyRevenue: number;
   averageMarginPercent: number;
   cuttingLoadPercent: number;
+  kpis: FurnitureAnalyticsKpis;
+  monthlyTrend: FurnitureAnalyticsTrendPoint[];
+  productMix: FurnitureAnalyticsProductMix[];
+  funnel: FurnitureAnalyticsFunnelStep[];
+  leadSources: FurnitureAnalyticsLeadSource[];
+  workCenters: FurnitureAnalyticsWorkCenter[];
+  payroll: FurnitureAnalyticsPayrollRow[];
+  claimReasons: FurnitureAnalyticsClaimReason[];
+  abcMaterials: FurnitureAnalyticsMaterial[];
+  stockForecast: FurnitureAnalyticsStockForecast[];
   reservedStockValue: number;
   orderCosts: FurnitureOrderCost[];
 }

@@ -3013,6 +3013,10 @@ export interface FurnitureClaim {
   reason: string;
   status: FurnitureClaimStatus;
   createdAt: string;
+  /** @minimum 0 */
+  estimatedLoss?: number;
+  /** @nullable */
+  responsibleMaster?: string | null;
 }
 
 export interface FurnitureLaborLine {
@@ -3048,7 +3052,10 @@ export interface FurnitureOrder {
   plannedInstallDate: string | null;
   /** @minimum 0 */
   prepaymentAmount: number;
+  leadSource: string;
   technicianComment: string;
+  /** @nullable */
+  completedAt: string | null;
   measurement: FurnitureMeasurement;
   parts: FurniturePart[];
   claims: FurnitureClaim[];
@@ -3056,6 +3063,17 @@ export interface FurnitureOrder {
   createdAt: string;
   updatedAt: string;
 }
+
+export type FurnitureOrderInputLeadSource = typeof FurnitureOrderInputLeadSource[keyof typeof FurnitureOrderInputLeadSource];
+
+
+export const FurnitureOrderInputLeadSource = {
+  ЯндексДирект: 'Яндекс.Директ',
+  '2ГИС': '2ГИС',
+  Сарафанное_радио: 'Сарафанное радио',
+  Авито: 'Авито',
+  Сайт: 'Сайт',
+} as const;
 
 export interface FurnitureOrderInput {
   kind: FurnitureOrderKind;
@@ -3089,6 +3107,7 @@ export interface FurnitureOrderInput {
      * @maxLength 2000
      */
   summary: string;
+  leadSource?: FurnitureOrderInputLeadSource;
   /** @minimum 0 */
   totalPrice: number;
   configuration: FurnitureOrderConfiguration;
@@ -3141,6 +3160,115 @@ export interface FurnitureOrderTracking {
   updatedAt: string;
 }
 
+export type FurnitureAnalyticsPeriod = typeof FurnitureAnalyticsPeriod[keyof typeof FurnitureAnalyticsPeriod];
+
+
+export const FurnitureAnalyticsPeriod = {
+  'current-month': 'current-month',
+  quarter: 'quarter',
+  year: 'year',
+} as const;
+
+export interface FurnitureAnalyticsKpis {
+  revenue: number;
+  /** @nullable */
+  revenueChangePercent: number | null;
+  receivables: number;
+  netProfit: number;
+  /** @nullable */
+  profitChangePercent: number | null;
+  marginPercent: number;
+  averageOrder: number;
+  averageCycleDays: number;
+  defectLoss: number;
+  defectLossPercent: number;
+}
+
+export interface FurnitureAnalyticsTrendPoint {
+  month: string;
+  revenue: number;
+  cost: number;
+  profit: number;
+}
+
+export interface FurnitureAnalyticsProductMix {
+  category: string;
+  revenue: number;
+  sharePercent: number;
+  averageCheck: number;
+}
+
+export interface FurnitureAnalyticsFunnelStep {
+  stage: string;
+  count: number;
+  conversionPercent: number;
+}
+
+export interface FurnitureAnalyticsLeadSource {
+  source: string;
+  count: number;
+}
+
+export interface FurnitureAnalyticsWorkCenter {
+  name: string;
+  loadPercent: number;
+  activeJobs: number;
+}
+
+export interface FurnitureAnalyticsPayrollRow {
+  employee: string;
+  role: string;
+  closedOrders: number;
+  closedSheets: number;
+  piecework: number;
+  qualityBonus: number;
+  defectDeductions: number;
+  totalPay: number;
+}
+
+export interface FurnitureAnalyticsClaimReason {
+  reason: string;
+  count: number;
+  loss: number;
+}
+
+export type FurnitureAnalyticsMaterialAbcClass = typeof FurnitureAnalyticsMaterialAbcClass[keyof typeof FurnitureAnalyticsMaterialAbcClass];
+
+
+export const FurnitureAnalyticsMaterialAbcClass = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+} as const;
+
+export type FurnitureAnalyticsMaterialLiquidity = typeof FurnitureAnalyticsMaterialLiquidity[keyof typeof FurnitureAnalyticsMaterialLiquidity];
+
+
+export const FurnitureAnalyticsMaterialLiquidity = {
+  normal: 'normal',
+  shortage: 'shortage',
+  excess: 'excess',
+} as const;
+
+export interface FurnitureAnalyticsMaterial {
+  materialId: number;
+  name: string;
+  brand: string;
+  abcClass: FurnitureAnalyticsMaterialAbcClass;
+  turnover: number;
+  marginPercent: number;
+  liquidity: FurnitureAnalyticsMaterialLiquidity;
+}
+
+export interface FurnitureAnalyticsStockForecast {
+  materialId: number;
+  name: string;
+  unit: string;
+  needed: number;
+  available: number;
+  shortage: number;
+}
+
 export interface FurnitureOrderCost {
   orderId: number;
   orderNumber: string;
@@ -3152,9 +3280,21 @@ export interface FurnitureOrderCost {
 }
 
 export interface FurnitureAnalytics {
+  period: FurnitureAnalyticsPeriod;
+  demoData: boolean;
   monthlyRevenue: number;
   averageMarginPercent: number;
   cuttingLoadPercent: number;
+  kpis: FurnitureAnalyticsKpis;
+  monthlyTrend: FurnitureAnalyticsTrendPoint[];
+  productMix: FurnitureAnalyticsProductMix[];
+  funnel: FurnitureAnalyticsFunnelStep[];
+  leadSources: FurnitureAnalyticsLeadSource[];
+  workCenters: FurnitureAnalyticsWorkCenter[];
+  payroll: FurnitureAnalyticsPayrollRow[];
+  claimReasons: FurnitureAnalyticsClaimReason[];
+  abcMaterials: FurnitureAnalyticsMaterial[];
+  stockForecast: FurnitureAnalyticsStockForecast[];
   reservedStockValue: number;
   orderCosts: FurnitureOrderCost[];
 }
@@ -3218,6 +3358,10 @@ export interface FurnitureClaimInput {
      * @maxLength 500
      */
   reason: string;
+  /** @minimum 0 */
+  estimatedLoss?: number;
+  /** @nullable */
+  responsibleMaster?: string | null;
 }
 
 export interface FurnitureLaborRate {
@@ -3488,4 +3632,17 @@ export type TrackFurnitureOrderParams = {
  */
 contractNumber: string;
 };
+
+export type GetFurnitureAnalyticsParams = {
+period?: GetFurnitureAnalyticsPeriod;
+};
+
+export type GetFurnitureAnalyticsPeriod = typeof GetFurnitureAnalyticsPeriod[keyof typeof GetFurnitureAnalyticsPeriod];
+
+
+export const GetFurnitureAnalyticsPeriod = {
+  'current-month': 'current-month',
+  quarter: 'quarter',
+  year: 'year',
+} as const;
 

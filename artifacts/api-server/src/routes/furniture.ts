@@ -209,6 +209,7 @@ const seedOrders: Array<{
   productionStage: FurnitureProductionStage;
   plannedInstallDate: string | null;
   prepaymentAmount: number;
+  leadSource: string;
   technicianComment: string;
 }> = [
   {
@@ -235,6 +236,7 @@ const seedOrders: Array<{
     productionStage: "measure_project",
     plannedInstallDate: "2026-12-30",
     prepaymentAmount: 171000,
+    leadSource: "Яндекс.Директ",
     technicianComment: "Замер согласован, проект кухни готовится к утверждению.",
   },
   {
@@ -261,6 +263,7 @@ const seedOrders: Array<{
     productionStage: "cutting",
     plannedInstallDate: "2026-12-27",
     prepaymentAmount: 87000,
+    leadSource: "2ГИС",
     technicianComment: "Детали переданы на раскрой. Фасады проверены по карте.",
   },
   {
@@ -287,6 +290,7 @@ const seedOrders: Array<{
     productionStage: "delivery_install",
     plannedInstallDate: "2026-12-24",
     prepaymentAmount: 37450,
+    leadSource: "Интернет-магазин",
     technicianComment: "Доставка и монтаж в Омске запланированы на завтра.",
   },
 ];
@@ -320,7 +324,7 @@ export async function ensureFurnitureSeeds(): Promise<void> {
   }
 }
 
-function quantityForMaterial(order: FurnitureOrder, material: FurnitureMaterial) {
+export function quantityForMaterial(order: FurnitureOrder, material: FurnitureMaterial) {
   const areaM2 = (order.configuration.widthMm * order.configuration.depthMm) / 1_000_000;
   if (material.unit.includes("м²")) return Math.max(0.1, Number((areaM2 * 1.2).toFixed(2)));
   if (material.unit.includes("п.м")) {
@@ -436,7 +440,16 @@ export async function updateFurnitureOrderStage(
 
     const [updated] = await tx
       .update(furnitureOrdersTable)
-      .set({ status, ...productionUpdates, ...(note !== undefined ? { note } : {}) })
+      .set({
+        status,
+        ...(status === "completed"
+          ? { completedAt: current.completedAt ?? new Date() }
+          : current.status === "completed"
+            ? { completedAt: null }
+            : {}),
+        ...productionUpdates,
+        ...(note !== undefined ? { note } : {}),
+      })
       .where(eq(furnitureOrdersTable.id, current.id))
       .returning();
     return updated ?? null;
@@ -445,14 +458,16 @@ export async function updateFurnitureOrderStage(
 
 function serializeOrder(
   order: FurnitureOrder,
-): Omit<FurnitureOrder, "createdAt" | "updatedAt"> & {
+): Omit<FurnitureOrder, "createdAt" | "updatedAt" | "completedAt"> & {
   createdAt: string;
   updatedAt: string;
+  completedAt: string | null;
 } {
   return {
     ...order,
     createdAt: order.createdAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
+    completedAt: order.completedAt?.toISOString() ?? null,
   };
 }
 
@@ -665,6 +680,9 @@ router.post("/furniture/orders", async (req, res): Promise<void> => {
       productName: input.productName.trim(),
       summary: input.summary.trim(),
       totalPrice,
+      leadSource:
+        input.leadSource ??
+        (input.kind === "custom" ? "Сайт" : "Интернет-магазин"),
       status: "new",
       configuration: input.configuration,
       items: orderItems,

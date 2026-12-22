@@ -3472,10 +3472,18 @@ paths:
     get:
       operationId: getFurnitureAnalytics
       tags: [furniture]
-      summary: Read demonstration workshop and cost analytics
+      summary: Read filtered demonstration workshop and finance analytics
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [current-month, quarter, year]
+            default: current-month
       responses:
         "200":
-          description: Workshop KPI and order cost breakdown
+          description: Finance, sales, production, payroll and stock analytics
           content:
             application/json:
               schema:
@@ -5950,7 +5958,7 @@ components:
         unitPrice: { type: integer, minimum: 0 }
     FurnitureOrder:
       type: object
-      required: [id, orderNumber, kind, customerName, phone, district, address, productName, summary, totalPrice, status, configuration, items, note, productionStage, plannedInstallDate, prepaymentAmount, technicianComment, measurement, parts, claims, labor, createdAt, updatedAt]
+      required: [id, orderNumber, kind, customerName, phone, district, address, productName, summary, totalPrice, status, configuration, items, note, productionStage, plannedInstallDate, prepaymentAmount, leadSource, technicianComment, completedAt, measurement, parts, claims, labor, createdAt, updatedAt]
       properties:
         id: { type: integer }
         orderNumber: { type: string }
@@ -5971,7 +5979,9 @@ components:
         productionStage: { $ref: "#/components/schemas/FurnitureProductionStage" }
         plannedInstallDate: { type: ["string", "null"], format: date }
         prepaymentAmount: { type: integer, minimum: 0 }
+        leadSource: { type: string }
         technicianComment: { type: string }
+        completedAt: { type: ["string", "null"], format: date-time }
         measurement: { $ref: "#/components/schemas/FurnitureMeasurement" }
         parts:
           type: array
@@ -5995,6 +6005,7 @@ components:
         address: { type: ["string", "null"], maxLength: 200 }
         productName: { type: string, minLength: 2, maxLength: 160 }
         summary: { type: string, minLength: 2, maxLength: 2000 }
+        leadSource: { type: string, enum: ["Яндекс.Директ", "2ГИС", "Сарафанное радио", "Авито", "Сайт"] }
         totalPrice: { type: integer, minimum: 0 }
         configuration: { $ref: "#/components/schemas/FurnitureOrderConfiguration" }
         items:
@@ -6042,15 +6053,135 @@ components:
         updatedAt: { type: string, format: date-time }
     FurnitureAnalytics:
       type: object
-      required: [monthlyRevenue, averageMarginPercent, cuttingLoadPercent, reservedStockValue, orderCosts]
+      required: [period, demoData, monthlyRevenue, averageMarginPercent, cuttingLoadPercent, kpis, monthlyTrend, productMix, funnel, leadSources, workCenters, payroll, claimReasons, abcMaterials, stockForecast, reservedStockValue, orderCosts]
       properties:
+        period: { type: string, enum: [current-month, quarter, year] }
+        demoData: { type: boolean }
         monthlyRevenue: { type: integer }
         averageMarginPercent: { type: number }
         cuttingLoadPercent: { type: number }
+        kpis: { $ref: "#/components/schemas/FurnitureAnalyticsKpis" }
+        monthlyTrend:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureAnalyticsTrendPoint" }
+        productMix:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureAnalyticsProductMix" }
+        funnel:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureAnalyticsFunnelStep" }
+        leadSources:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureAnalyticsLeadSource" }
+        workCenters:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureAnalyticsWorkCenter" }
+        payroll:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureAnalyticsPayrollRow" }
+        claimReasons:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureAnalyticsClaimReason" }
+        abcMaterials:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureAnalyticsMaterial" }
+        stockForecast:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureAnalyticsStockForecast" }
         reservedStockValue: { type: integer }
         orderCosts:
           type: array
           items: { $ref: "#/components/schemas/FurnitureOrderCost" }
+    FurnitureAnalyticsKpis:
+      type: object
+      required: [revenue, revenueChangePercent, receivables, netProfit, profitChangePercent, marginPercent, averageOrder, averageCycleDays, defectLoss, defectLossPercent]
+      properties:
+        revenue: { type: integer }
+        revenueChangePercent: { type: [number, "null"] }
+        receivables: { type: integer }
+        netProfit: { type: integer }
+        profitChangePercent: { type: [number, "null"] }
+        marginPercent: { type: number }
+        averageOrder: { type: integer }
+        averageCycleDays: { type: number }
+        defectLoss: { type: integer }
+        defectLossPercent: { type: number }
+    FurnitureAnalyticsTrendPoint:
+      type: object
+      required: [month, revenue, cost, profit]
+      properties:
+        month: { type: string }
+        revenue: { type: integer }
+        cost: { type: integer }
+        profit: { type: integer }
+    FurnitureAnalyticsProductMix:
+      type: object
+      required: [category, revenue, sharePercent, averageCheck]
+      properties:
+        category: { type: string }
+        revenue: { type: integer }
+        sharePercent: { type: number }
+        averageCheck: { type: integer }
+    FurnitureAnalyticsFunnelStep:
+      type: object
+      required: [stage, count, conversionPercent]
+      properties:
+        stage: { type: string }
+        count: { type: integer }
+        conversionPercent: { type: number }
+    FurnitureAnalyticsLeadSource:
+      type: object
+      required: [source, count]
+      properties:
+        source: { type: string }
+        count: { type: integer }
+    FurnitureAnalyticsWorkCenter:
+      type: object
+      required: [name, loadPercent, activeJobs]
+      properties:
+        name: { type: string }
+        loadPercent: { type: number }
+        activeJobs: { type: integer }
+    FurnitureAnalyticsPayrollRow:
+      type: object
+      required: [employee, role, closedOrders, closedSheets, piecework, qualityBonus, defectDeductions, totalPay]
+      properties:
+        employee: { type: string }
+        role: { type: string }
+        closedOrders: { type: integer }
+        closedSheets: { type: integer }
+        piecework: { type: integer }
+        qualityBonus: { type: integer }
+        defectDeductions: { type: integer }
+        totalPay: { type: integer }
+    FurnitureAnalyticsClaimReason:
+      type: object
+      required: [reason, count, loss]
+      properties:
+        reason: { type: string }
+        count: { type: integer }
+        loss: { type: integer }
+    FurnitureAnalyticsMaterial:
+      type: object
+      required: [materialId, name, brand, abcClass, turnover, marginPercent, liquidity]
+      properties:
+        materialId: { type: integer }
+        name: { type: string }
+        brand: { type: string }
+        abcClass: { type: string, enum: [A, B, C] }
+        turnover: { type: number }
+        marginPercent: { type: number }
+        liquidity: { type: string, enum: [normal, shortage, excess] }
+    FurnitureAnalyticsStockForecast:
+      type: object
+      required: [materialId, name, unit, needed, available, shortage]
+      properties:
+        materialId: { type: integer }
+        name: { type: string }
+        unit: { type: string }
+        needed: { type: number }
+        available: { type: number }
+        shortage: { type: number }
     FurnitureOrderCost:
       type: object
       required: [orderId, orderNumber, materials, hardware, piecework, factoryProfit, marginPercent]
@@ -6149,12 +6280,16 @@ components:
         reason: { type: string }
         status: { type: string, enum: [open, resolved] }
         createdAt: { type: string, format: date-time }
+        estimatedLoss: { type: integer, minimum: 0 }
+        responsibleMaster: { type: ["string", "null"] }
     FurnitureClaimInput:
       type: object
       required: [partName, reason]
       properties:
         partName: { type: string, minLength: 1, maxLength: 100 }
         reason: { type: string, minLength: 4, maxLength: 500 }
+        estimatedLoss: { type: integer, minimum: 0, default: 0 }
+        responsibleMaster: { type: ["string", "null"] }
     FurnitureLaborRate:
       type: object
       required: [stage, master, unit, ratePerUnit, updatedAt]
