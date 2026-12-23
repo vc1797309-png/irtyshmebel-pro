@@ -163,21 +163,42 @@ try {
   }
 
   const materialsBefore = await request(baseUrl, "/furniture/materials");
-  assert(materialsBefore.length === 8, `Expected eight tactile samples, got ${materialsBefore.length}.`);
+  assert(materialsBefore.length === 16, `Expected sixteen tactile samples, got ${materialsBefore.length}.`);
   const sampleByName = new Map(materialsBefore.map((material) => [material.name, material]));
   for (const [name, texture] of [
+    ["ЛДСП Дуб Канзас", "oak"],
     ["МДФ Кашемир матовый", "cashmere"],
     ["Компакт-плита Графит", "graphite"],
     ["Рогожка Тихий лен", "linen"],
     ["ЛДСП Egger Белый базовый W908", "white-basic"],
     ["Пластик AGT Supramat Антрацит", "agt-anthracite"],
     ["Выдвижные ящики Blum Tandembox", "blum-tandembox"],
+    ["ЛДСП Дуб Галифакс натуральный", "oak-halifax"],
+    ["Шпон натурального дуба под маслом", "oak-veneer"],
+    ["Эмаль матовая Шалфей (NCS)", "sage-enamel"],
+    ["Витрина: Стекло графит в профиле", "graphite-glass"],
+    ["Акриловый камень Белый мрамор", "acrylic-marble"],
+    ["Постформинг Бетон Лофт", "concrete-loft"],
+    ["Профиль-ручка Gola чёрный матовый", "gola-profile"],
+    ["Велюр антивандальный Терракота", "terracotta-velour"],
   ]) {
     assert(sampleByName.get(name)?.texture === texture, `Tactile sample "${name}" has an unexpected texture.`);
   }
   assert(
     materialsBefore.some((material) => material.brand === "Hettich" && material.texture === "metal"),
     "The Hettich sample must use a metal texture.",
+  );
+  const materialCounts = materialsBefore.reduce((counts, material) => {
+    counts[material.category] = (counts[material.category] ?? 0) + 1;
+    return counts;
+  }, {});
+  assert(
+    materialCounts.board === 4 &&
+      materialCounts.facade === 4 &&
+      materialCounts.countertop === 3 &&
+      materialCounts.hardware === 3 &&
+      materialCounts.textile === 2,
+    `The material library category split is incorrect: ${JSON.stringify(materialCounts)}.`,
   );
   initialMaterial = materialsBefore.find((material) => Number(material.freeStock) > 2);
   assert(initialMaterial, "No seeded material has enough free stock for the reservation test.");
@@ -272,7 +293,7 @@ try {
   console.log("PASS: workshop status reserved material and reduced free stock");
   console.log("PASS: analytics included revenue and recomputed material costs");
   console.log("PASS: six Omsk demo orders, resolved claims, and five payroll roles are seeded");
-  console.log("PASS: eight tactile material samples use material-appropriate textures");
+  console.log("PASS: sixteen tactile materials cover five categories with correct textures");
 } catch (error) {
   testError = error;
 } finally {
