@@ -2831,6 +2831,7 @@ export type FurnitureLaborStage = typeof FurnitureLaborStage[keyof typeof Furnit
 
 
 export const FurnitureLaborStage = {
+  measurement: 'measurement',
   cutting: 'cutting',
   edging: 'edging',
   assembly: 'assembly',

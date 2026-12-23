@@ -119,6 +119,7 @@ CREATE TABLE IF NOT EXISTS furniture_labor_rates (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 INSERT INTO furniture_labor_rates (stage, master, unit, rate_per_unit) VALUES
+  ('measurement', 'Елена', 'заказ', 3500),
   ('cutting', 'Александр', 'м²', 420),
   ('edging', 'Дмитрий', 'пог. м', 85),
   ('assembly', 'Сергей', 'операция', 1200),
@@ -135,3 +136,8 @@ CREATE TABLE IF NOT EXISTS furniture_supplier_requests (
 );
 CREATE INDEX IF NOT EXISTS furniture_supplier_requests_state_created_idx
   ON furniture_supplier_requests (state, created_at);
+
+CREATE TABLE IF NOT EXISTS furniture_demo_seed_versions (
+  version text PRIMARY KEY,
+  applied_at timestamptz NOT NULL DEFAULT now()
+);

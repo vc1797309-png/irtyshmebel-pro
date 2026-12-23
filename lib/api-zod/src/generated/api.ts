@@ -4706,7 +4706,7 @@ export const GetFurnitureOrdersResponseItem = zod.object({
 })),
   "labor": zod.array(zod.object({
   "id": zod.string(),
-  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "stage": zod.enum(['measurement', 'cutting', 'edging', 'assembly', 'installation']),
   "master": zod.string(),
   "quantity": zod.number().min(getFurnitureOrdersResponseLaborItemQuantityMin),
   "ratePerUnit": zod.int().min(getFurnitureOrdersResponseLaborItemRatePerUnitMin),
@@ -4877,7 +4877,7 @@ export const CreateFurnitureOrderResponse = zod.object({
 })),
   "labor": zod.array(zod.object({
   "id": zod.string(),
-  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "stage": zod.enum(['measurement', 'cutting', 'edging', 'assembly', 'installation']),
   "master": zod.string(),
   "quantity": zod.number().min(createFurnitureOrderResponseLaborItemQuantityMin),
   "ratePerUnit": zod.int().min(createFurnitureOrderResponseLaborItemRatePerUnitMin),
@@ -4995,7 +4995,7 @@ export const GetFurnitureOrderResponse = zod.object({
 })),
   "labor": zod.array(zod.object({
   "id": zod.string(),
-  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "stage": zod.enum(['measurement', 'cutting', 'edging', 'assembly', 'installation']),
   "master": zod.string(),
   "quantity": zod.number().min(getFurnitureOrderResponseLaborItemQuantityMin),
   "ratePerUnit": zod.int().min(getFurnitureOrderResponseLaborItemRatePerUnitMin),
@@ -5122,7 +5122,7 @@ export const UpdateFurnitureOrderResponse = zod.object({
 })),
   "labor": zod.array(zod.object({
   "id": zod.string(),
-  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "stage": zod.enum(['measurement', 'cutting', 'edging', 'assembly', 'installation']),
   "master": zod.string(),
   "quantity": zod.number().min(updateFurnitureOrderResponseLaborItemQuantityMin),
   "ratePerUnit": zod.int().min(updateFurnitureOrderResponseLaborItemRatePerUnitMin),
@@ -5289,7 +5289,7 @@ export const getFurnitureLaborRatesResponseRatePerUnitMin = 0;
 
 
 export const GetFurnitureLaborRatesResponseItem = zod.object({
-  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "stage": zod.enum(['measurement', 'cutting', 'edging', 'assembly', 'installation']),
   "master": zod.string(),
   "unit": zod.string(),
   "ratePerUnit": zod.int().min(getFurnitureLaborRatesResponseRatePerUnitMin),
@@ -5302,7 +5302,7 @@ export const GetFurnitureLaborRatesResponse = zod.array(GetFurnitureLaborRatesRe
  * @summary Update a demonstration piecework rate
  */
 export const UpdateFurnitureLaborRateParams = zod.object({
-  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation'])
+  "stage": zod.enum(['measurement', 'cutting', 'edging', 'assembly', 'installation'])
 })
 
 export const updateFurnitureLaborRateBodyMasterMax = 80;
@@ -5321,7 +5321,7 @@ export const updateFurnitureLaborRateResponseRatePerUnitMin = 0;
 
 
 export const UpdateFurnitureLaborRateResponse = zod.object({
-  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "stage": zod.enum(['measurement', 'cutting', 'edging', 'assembly', 'installation']),
   "master": zod.string(),
   "unit": zod.string(),
   "ratePerUnit": zod.int().min(updateFurnitureLaborRateResponseRatePerUnitMin),
@@ -5638,7 +5638,7 @@ export const getFurnitureOrderLaborResponseAmountMin = 0;
 
 export const GetFurnitureOrderLaborResponseItem = zod.object({
   "id": zod.string(),
-  "stage": zod.enum(['cutting', 'edging', 'assembly', 'installation']),
+  "stage": zod.enum(['measurement', 'cutting', 'edging', 'assembly', 'installation']),
   "master": zod.string(),
   "quantity": zod.number().min(getFurnitureOrderLaborResponseQuantityMin),
   "ratePerUnit": zod.int().min(getFurnitureOrderLaborResponseRatePerUnitMin),

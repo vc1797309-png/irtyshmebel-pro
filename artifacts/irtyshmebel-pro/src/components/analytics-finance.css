@@ -83,6 +83,7 @@
 .af-table td:first-child { white-space:normal; }.af-table td:first-child b,.af-table td:first-child small { display:block; }.af-table td:first-child b { font-size:11px; }.af-table td:first-child small { margin-top:4px; color:var(--af-muted); font-size:10px; }
 .af-table td strong { color:var(--af-green); font-weight:700; }.af-table .af-deduction { color:#aa6148; }
 .af-material-table { min-width:420px; }.af-material-table th,.af-material-table td { text-align:left; }
+.af-mobile-table-hint { display:none; }
 .af-abc-badge { min-width:25px; height:25px; display:inline-grid; place-items:center; font-size:11px; font-weight:700; }
 .af-abc-badge.abc-a { background:#dce8dc; color:#385a42; }.af-abc-badge.abc-b { background:#eee7d4; color:#75643c; }.af-abc-badge.abc-c { background:#e5e7e1; color:#626b60; }
 .af-dark .af-abc-badge.abc-a { background:#3b5543; color:#d1e2ce; }.af-dark .af-abc-badge.abc-b { background:#594f37; color:#e9d9a9; }.af-dark .af-abc-badge.abc-c { background:#465149; color:#d9ded6; }
@@ -112,6 +113,10 @@
   .suite-analytics-content { padding:0; }.analytics-finance { padding:15px 12px 22px; }.af-title-line { align-items:flex-start; }.af-mark { width:34px; height:34px; }.af-title-line h1 { font-size:23px; }.af-intro>p { line-height:1.5; }
   .af-toolbar { align-items:flex-start; flex-direction:column; }.af-role-toggle { width:100%; }.af-role-toggle button { flex:1; padding:0 6px; }.af-controls { margin:17px 0 12px; padding:11px 0; }.af-view-note { margin-left:0; width:100%; }.af-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }.af-kpi { min-height:104px; padding:12px 11px; gap:7px; }.af-kpi>b { font-size:18px; }.af-kpi>span { font-size:10px; }.af-kpi>small { font-size:9px; }
   .af-card { padding:14px 12px 12px; }.af-card-heading h2 { font-size:14px; }.af-export { min-height:28px; }.af-export span { display:none; }.af-forecast-row { align-items:flex-start; }.af-forecast-name small { line-height:1.4; }.af-forecast-action button { text-align:right; }.af-footer { align-items:flex-start; flex-direction:column; line-height:1.5; }.af-query-state { flex-direction:column; text-align:center; }.af-query-state p { margin-inline:auto; }
+  .af-mobile-table-hint { display:block; margin:0 0 7px; color:var(--af-muted); font-size:9px; }
+}
+@media (max-width:767px) {
+  .af-mobile-table-hint { display:block; margin:0 0 7px; color:var(--af-muted); font-size:9px; }
 }
 @media print {
   .factory-suite { display:block !important; min-height:0 !important; background:#fff !important; }

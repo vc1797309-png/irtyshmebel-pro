@@ -5879,7 +5879,7 @@ components:
       enum: [measure_project, materials, cutting, assembly_check, delivery_install]
     FurnitureLaborStage:
       type: string
-      enum: [cutting, edging, assembly, installation]
+      enum: [measurement, cutting, edging, assembly, installation]
     FurnitureMaterial:
       type: object
       required: [id, name, category, brand, unit, pricePerUnit, stock, minimumStock, reservedStock, freeStock, texture, durability, available, updatedAt]

@@ -128,11 +128,63 @@ try {
     `Public demo upload route must remain unavailable; got HTTP ${uploadResponse.status}.`,
   );
 
+  const seededOrders = await request(baseUrl, "/furniture/orders");
+  const expectedSeedNumbers = ["038", "039", "040", "041", "042", "043"];
+  for (const suffix of expectedSeedNumbers) {
+    assert(
+      seededOrders.some((order) => order.orderNumber === `ИМ-2026-${suffix}`),
+      `Demo seed order ИМ-2026-${suffix} is missing.`,
+    );
+  }
+  const seededOrdersByNumber = new Map(
+    seededOrders.map((order) => [order.orderNumber, order]),
+  );
+  assert(
+    seededOrdersByNumber.get("ИМ-2026-038")?.status === "completed" &&
+      seededOrdersByNumber.get("ИМ-2026-038")?.prepaymentAmount === 248_000,
+    "Order 038 should be completed and fully paid.",
+  );
+  assert(
+    seededOrdersByNumber.get("ИМ-2026-039")?.status === "completed" &&
+      seededOrdersByNumber.get("ИМ-2026-039")?.prepaymentAmount === 195_000,
+    "Order 039 should be completed and fully paid.",
+  );
+  assert(
+    seededOrdersByNumber.get("ИМ-2026-040")?.status === "assembly" &&
+      seededOrdersByNumber.get("ИМ-2026-040")?.prepaymentAmount === 232_500,
+    "Order 040 should be in assembly/control with 50% prepayment.",
+  );
+  for (const orderNumber of expectedSeedNumbers.slice(0, 3).map((suffix) => `ИМ-2026-${suffix}`)) {
+    assert(
+      seededOrdersByNumber.get(orderNumber)?.claims?.length === 1 &&
+        seededOrdersByNumber.get(orderNumber)?.claims?.[0]?.status === "resolved",
+      `${orderNumber} should include one resolved demo claim.`,
+    );
+  }
+
   const materialsBefore = await request(baseUrl, "/furniture/materials");
   initialMaterial = materialsBefore.find((material) => Number(material.freeStock) > 2);
   assert(initialMaterial, "No seeded material has enough free stock for the reservation test.");
 
   const analyticsBefore = await request(baseUrl, "/furniture/analytics?period=current-month");
+  const expectedPayrollRoles = [
+    "Дизайнер-замерщик",
+    "Распиловщик",
+    "Кромщик",
+    "Сборщик",
+    "Монтажник",
+  ];
+  for (const role of expectedPayrollRoles) {
+    const employee = analyticsBefore.payroll.find((row) => row.role === role);
+    assert(
+      employee && employee.piecework > 0 && employee.closedOrders > 0,
+      `Demo payroll is missing a positive amount and order count for ${role}.`,
+    );
+  }
+  assert(
+    analyticsBefore.claimReasons.reduce((sum, row) => sum + row.count, 0) >= 3,
+    "Demo claims are missing from analytics.",
+  );
   const totalPrice = 250_000;
   const created = await request(baseUrl, "/furniture/orders", {
     method: "POST",
@@ -203,6 +255,7 @@ try {
   console.log("PASS: order became visible in the CRM");
   console.log("PASS: workshop status reserved material and reduced free stock");
   console.log("PASS: analytics included revenue and recomputed material costs");
+  console.log("PASS: six Omsk demo orders, resolved claims, and five payroll roles are seeded");
 } catch (error) {
   testError = error;
 } finally {

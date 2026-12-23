@@ -77,7 +77,7 @@ export type FurnitureClaim = {
 
 export type FurnitureLaborLine = {
   id: string;
-  stage: "cutting" | "edging" | "assembly" | "installation";
+  stage: "measurement" | "cutting" | "edging" | "assembly" | "installation";
   master: string;
   quantity: number;
   ratePerUnit: number;
@@ -257,6 +257,13 @@ export const furnitureLaborRatesTable = pgTable("furniture_labor_rates", {
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
+});
+
+export const furnitureDemoSeedVersionsTable = pgTable("furniture_demo_seed_versions", {
+  version: text("version").primaryKey(),
+  appliedAt: timestamp("applied_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
 });
 
 export const furnitureSupplierRequestsTable = pgTable(

@@ -127,6 +127,7 @@ async function laborLines(order: FurnitureOrder): Promise<FurnitureLaborLine[]> 
   );
   const assemblyOperations = Math.max(1, Math.ceil(order.configuration.widthMm / 600));
   const quantities: Record<FurnitureLaborLine["stage"], number> = {
+    measurement: 1,
     cutting: Number(area.toFixed(2)),
     edging: Number(edgingMeters.toFixed(2)),
     assembly: assemblyOperations,
@@ -380,6 +381,7 @@ router.get("/furniture/analytics", async (req, res): Promise<void> => {
     return { name: center.name, activeJobs: jobs, loadPercent: Math.min(150, Math.round((jobs / center.capacity) * 100)) };
   });
   const roleByStage: Record<FurnitureLaborLine["stage"], string> = {
+    measurement: "Дизайнер-замерщик",
     cutting: "Распиловщик",
     edging: "Кромщик",
     assembly: "Сборщик",

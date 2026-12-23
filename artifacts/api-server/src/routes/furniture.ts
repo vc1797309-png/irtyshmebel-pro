@@ -39,6 +39,7 @@ import {
   furnitureOrdersTable,
   furnitureProductsTable,
   furnitureProjectsTable,
+  furnitureDemoSeedVersionsTable,
   type FurnitureMaterial,
   type FurnitureOrder,
   type FurnitureProductionStage,
@@ -221,18 +222,131 @@ const seedOrders: Array<{
   prepaymentAmount: number;
   leadSource: string;
   technicianComment: string;
+  completedAt: Date | null;
+  claims: FurnitureOrder["claims"];
 }> = [
+  {
+    orderNumber: "ИМ-2026-038",
+    kind: "custom",
+    customerName: "Демо-клиент 38",
+    phone: "+7 900 000-02-38",
+    district: "Левый берег",
+    address: "ЖК «Кузьминки», Левый берег",
+    productName: "Прямая кухня «Сканди-Омск»",
+    summary: "2800 мм · ЛДСП Egger, пластик AGT · завершена и оплачена полностью.",
+    totalPrice: 248000,
+    status: "completed",
+    configuration: {
+      layout: "straight",
+      widthMm: 2800,
+      depthMm: 600,
+      materialIds: [1, 2, 4],
+      appliances: ["ЛДСП Egger", "Пластик AGT"],
+      mezzanine: false,
+    },
+    items: [],
+    note: "Демонстрационные данные",
+    productionStage: "delivery_install",
+    plannedInstallDate: "2026-12-18",
+    prepaymentAmount: 248000,
+    leadSource: "Яндекс.Директ",
+    technicianComment: "Демонстрационный заказ завершён, акт сдан.",
+    completedAt: new Date("2026-12-18T10:00:00.000Z"),
+    claims: [{
+      id: "claim-038-gas-riser",
+      partName: "Модуль кухни",
+      reason: "Корректировка модуля под газовый стояк после замера",
+      status: "resolved",
+      createdAt: "2026-12-16T10:00:00.000Z",
+      estimatedLoss: 2800,
+      responsibleMaster: "Елена",
+    }],
+  },
+  {
+    orderNumber: "ИМ-2026-039",
+    kind: "custom",
+    customerName: "Демо-клиент 39",
+    phone: "+7 900 000-02-39",
+    district: "Кировский",
+    address: "ЖК «Зелёная Река»",
+    productName: "Гардеробная система «Иртыш»",
+    summary: "3100 × 2400 мм · фурнитура Hettich · завершена и оплачена полностью.",
+    totalPrice: 195000,
+    status: "completed",
+    configuration: {
+      layout: "wardrobe",
+      widthMm: 3100,
+      depthMm: 2400,
+      materialIds: [1, 4],
+      appliances: ["Фурнитура Hettich"],
+      mezzanine: false,
+    },
+    items: [],
+    note: "Демонстрационные данные",
+    productionStage: "delivery_install",
+    plannedInstallDate: "2026-12-19",
+    prepaymentAmount: 195000,
+    leadSource: "Сарафанное радио",
+    technicianComment: "Демонстрационный заказ завершён, акт сдан.",
+    completedAt: new Date("2026-12-19T10:00:00.000Z"),
+    claims: [{
+      id: "claim-039-hinge",
+      partName: "Петля с доводчиком",
+      reason: "Замена петли с доводчиком по гарантии",
+      status: "resolved",
+      createdAt: "2026-12-20T10:00:00.000Z",
+      estimatedLoss: 950,
+      responsibleMaster: "Сергей",
+    }],
+  },
+  {
+    orderNumber: "ИМ-2026-040",
+    kind: "custom",
+    customerName: "Демо-клиент 40",
+    phone: "+7 900 000-02-40",
+    district: "Советский",
+    address: "Проспект Мира, Нефтяники",
+    productName: "Кухня с островом в Нефтяниках",
+    summary: "3600 × 2200 мм · матовая эмаль и фурнитура Blum · сборка и контроль.",
+    totalPrice: 465000,
+    status: "assembly",
+    configuration: {
+      layout: "island",
+      widthMm: 3600,
+      depthMm: 2200,
+      materialIds: [2, 4],
+      appliances: ["Эмаль матовая", "Фурнитура Blum"],
+      mezzanine: false,
+    },
+    items: [],
+    note: "Демонстрационные данные",
+    productionStage: "assembly_check",
+    plannedInstallDate: "2026-12-29",
+    prepaymentAmount: 232500,
+    leadSource: "2ГИС",
+    technicianComment: "Демонстрационный проект на финальной сборке и контроле.",
+    completedAt: null,
+    claims: [{
+      id: "claim-040-edge",
+      partName: "Фасад кухни",
+      reason: "Скол кромки фасада при распиле",
+      status: "resolved",
+      createdAt: "2026-12-21T10:00:00.000Z",
+      estimatedLoss: 4200,
+      responsibleMaster: "Дмитрий",
+    }],
+  },
   {
     orderNumber: "ИМ-2026-041",
     kind: "custom",
-    customerName: "Марина К.",
-    phone: "+7 900 000-01-01",
+    customerName: "Демо-клиент 41",
+    phone: "+7 900 000-02-41",
     district: "Центральный",
-    address: "Демо-адрес, улица Ленина",
+    address: "Центральный округ",
     productName: "Угловая кухня",
-    summary: "Демо-заявка: 2800 × 1800 мм, фасады МДФ, встроенная техника.",
+    summary: "2800 × 1800 мм · фасады МДФ · этап замера и проекта.",
     totalPrice: 342000,
-    status: "new",
+    status: "measure",
     configuration: {
       layout: "corner",
       widthMm: 2800,
@@ -246,24 +360,26 @@ const seedOrders: Array<{
     productionStage: "measure_project",
     plannedInstallDate: "2026-12-30",
     prepaymentAmount: 171000,
-    leadSource: "Яндекс.Директ",
-    technicianComment: "Замер согласован, проект кухни готовится к утверждению.",
+    leadSource: "Калькулятор на сайте",
+    technicianComment: "Демонстрационный проект на этапе замера и согласования.",
+    completedAt: null,
+    claims: [],
   },
   {
     orderNumber: "ИМ-2026-042",
     kind: "custom",
-    customerName: "Алексей П.",
-    phone: "+7 900 000-01-02",
-    district: "Кировский",
-    address: "Демо-адрес, улица Крупской",
-    productName: "Шкаф-купе",
-    summary: "Демо-заявка: 2100 × 600 мм, антресоль, зеркало.",
+    customerName: "Демо-клиент 42",
+    phone: "+7 900 000-02-42",
+    district: "Амур-2",
+    address: "Микрорайон Амур-2",
+    productName: "Шкаф-купе встроенный",
+    summary: "2400 × 2600 мм · заказ передан на раскрой.",
     totalPrice: 174000,
     status: "workshop",
     configuration: {
       layout: "wardrobe",
-      widthMm: 2100,
-      depthMm: 600,
+      widthMm: 2400,
+      depthMm: 2600,
       materialIds: [1, 4],
       appliances: [],
       mezzanine: true,
@@ -273,18 +389,20 @@ const seedOrders: Array<{
     productionStage: "cutting",
     plannedInstallDate: "2026-12-27",
     prepaymentAmount: 87000,
-    leadSource: "2ГИС",
+    leadSource: "Авито",
     technicianComment: "Детали переданы на раскрой. Фасады проверены по карте.",
+    completedAt: null,
+    claims: [],
   },
   {
     orderNumber: "ИМ-2026-043",
     kind: "store",
-    customerName: "Елена С.",
-    phone: "+7 900 000-01-03",
-    district: "Советский",
-    address: "Демо-адрес, проспект Мира",
+    customerName: "Демо-клиент 43",
+    phone: "+7 900 000-02-43",
+    district: "Кировский",
+    address: "Кировский округ, Омск",
     productName: "Прихожая «Лофт-55»",
-    summary: "Демо-покупка: комплект в наличии, доставка и сборка.",
+    summary: "Демо-покупка: комплект в наличии, доставка и монтаж по Омску.",
     totalPrice: 74900,
     status: "delivery",
     configuration: {
@@ -302,6 +420,8 @@ const seedOrders: Array<{
     prepaymentAmount: 37450,
     leadSource: "Интернет-магазин",
     technicianComment: "Доставка и монтаж в Омске запланированы на завтра.",
+    completedAt: null,
+    claims: [],
   },
 ];
 
@@ -311,8 +431,23 @@ export async function ensureFurnitureSeeds(): Promise<void> {
     db.insert(furnitureMaterialsTable).values(seedMaterials).onConflictDoNothing(),
     db.insert(furnitureProductsTable).values(seedProducts).onConflictDoNothing(),
     db.insert(furnitureProjectsTable).values(seedProjects).onConflictDoNothing(),
-    db.insert(furnitureOrdersTable).values(seedOrders).onConflictDoNothing(),
   ]);
+  await db.transaction(async (tx) => {
+    const [seedVersion] = await tx
+      .insert(furnitureDemoSeedVersionsTable)
+      .values({ version: "oms-demo-orders-2026-12-v2" })
+      .onConflictDoNothing()
+      .returning({ version: furnitureDemoSeedVersionsTable.version });
+    await tx.insert(furnitureOrdersTable).values(seedOrders).onConflictDoNothing();
+    if (seedVersion) {
+      for (const { orderNumber, ...seed } of seedOrders) {
+        await tx
+          .update(furnitureOrdersTable)
+          .set(seed)
+          .where(eq(furnitureOrdersTable.orderNumber, orderNumber));
+      }
+    }
+  });
   await Promise.all([
     ...seedProducts.map(({ name, imageUrl }) =>
       db.update(furnitureProductsTable).set({ imageUrl }).where(eq(furnitureProductsTable.name, name)),
@@ -323,6 +458,7 @@ export async function ensureFurnitureSeeds(): Promise<void> {
   ]);
   if (databaseMode === "demo-memory") {
     await db.insert(furnitureLaborRatesTable).values([
+      { stage: "measurement", master: "Елена", unit: "заказ", ratePerUnit: 3500 },
       { stage: "cutting", master: "Александр", unit: "м²", ratePerUnit: 420 },
       { stage: "edging", master: "Дмитрий", unit: "пог. м", ratePerUnit: 85 },
       { stage: "assembly", master: "Сергей", unit: "операция", ratePerUnit: 1200 },
