@@ -1,9 +1,11 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import {
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
   getGetFurnitureDashboardQueryKey,
   getGetFurnitureMaterialsQueryKey,
   getGetFurnitureOrderQueryKey,

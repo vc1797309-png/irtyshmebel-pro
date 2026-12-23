@@ -75,10 +75,16 @@ export class ErrorBoundary extends Component<
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo): void {
+    const normalizedError = toError(error);
     console.error(
-      'ErrorBoundary caught an error:',
-      toError(error),
-      info.componentStack,
+      '[React ErrorBoundary] Render failed',
+      {
+        name: normalizedError.name,
+        message: normalizedError.message,
+        stack: normalizedError.stack,
+        componentStack: info.componentStack,
+        path: window.location.pathname,
+      },
     );
   }
 
