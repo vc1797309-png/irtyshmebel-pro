@@ -17,6 +17,13 @@ export async function isSiteEditor(userId: string): Promise<boolean> {
 }
 
 export const requireEditor: RequestHandler = async (req, res, next) => {
+  if (process.env.FURNITURE_PUBLIC_DEMO === "true") {
+    res.status(503).json({
+      error: "Редакторские действия отключены в публичной демо-версии.",
+    });
+    return;
+  }
+
   const { userId } = getAuth(req);
   if (!userId) {
     res.status(401).json({ error: "Для публикации войдите в аккаунт редактора." });

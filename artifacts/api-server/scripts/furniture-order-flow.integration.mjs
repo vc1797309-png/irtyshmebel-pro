@@ -68,7 +68,12 @@ function jsonBody(value) {
 
 const port = await reservePort();
 const baseUrl = `http://127.0.0.1:${port}/api`;
-const childEnv = { ...process.env, PORT: String(port), NODE_ENV: "test" };
+const childEnv = {
+  ...process.env,
+  PORT: String(port),
+  NODE_ENV: "test",
+  FURNITURE_PUBLIC_DEMO: "true",
+};
 delete childEnv.DATABASE_URL;
 
 const server = spawn(process.execPath, [apiEntrypoint], {
@@ -112,6 +117,16 @@ try {
 
   const runtime = await request(baseUrl, "/furniture/runtime");
   assert(runtime.persistent === false, "Safety check failed: integration test must use an isolated in-memory database.");
+  const editorStatus = await request(baseUrl, "/editor/status");
+  assert(editorStatus.isEditor === false, "Public demo unexpectedly enabled editor access.");
+  const uploadResponse = await fetch(`${baseUrl}/storage/uploads/request-url`, {
+    method: "POST",
+    ...jsonBody({ name: "test.jpg", size: 123, contentType: "image/jpeg" }),
+  });
+  assert(
+    uploadResponse.status === 503,
+    `Public demo upload route must remain unavailable; got HTTP ${uploadResponse.status}.`,
+  );
 
   const materialsBefore = await request(baseUrl, "/furniture/materials");
   initialMaterial = materialsBefore.find((material) => Number(material.freeStock) > 2);

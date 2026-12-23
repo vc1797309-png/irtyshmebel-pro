@@ -105,6 +105,11 @@ router.get("/materials/summary", async (_req, res): Promise<void> => {
 });
 
 router.get("/editor/status", async (req, res): Promise<void> => {
+  if (process.env.FURNITURE_PUBLIC_DEMO === "true") {
+    res.json(GetEditorStatusResponse.parse({ isEditor: false }));
+    return;
+  }
+
   const { userId } = getAuth(req);
   let isEditor = false;
   if (userId) {
