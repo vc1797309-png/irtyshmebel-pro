@@ -62,7 +62,24 @@ const statusNames: Record<FurnitureOrderStatus, string> = { new: 'Новая', m
 const statusFlow: FurnitureOrderStatus[] = ['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed'];
 const catNames: Record<string, string> = { kitchen: 'Кухни', wardrobe: 'Шкафы', hallway: 'Прихожие', dining: 'Столовые', chairs: 'Стулья' };
 const materialCategoryNames: Record<string, string> = { board: 'Плиты', facade: 'Фасады', countertop: 'Столешницы', hardware: 'Фурнитура', textile: 'Ткани' };
-const materialTextureNames: Record<string, string> = { oak: 'Дуб', cashmere: 'Кашемир', graphite: 'Графит', metal: 'Металл', linen: 'Лён' };
+const materialTextureNames: Record<string, string> = { oak: 'Дуб', cashmere: 'Кашемир', graphite: 'Графит', metal: 'Металл', linen: 'Лён', 'white-basic': 'Белый матовый', 'agt-anthracite': 'Антрацит', 'blum-tandembox': 'Сталь и графит' };
+const swatchClassByTexture: Record<string, string> = {
+  oak: 'oak',
+  cashmere: 'cashmere',
+  graphite: 'graphite',
+  metal: 'metal',
+  linen: 'linen',
+  'white-basic': 'white-basic',
+  'agt-anthracite': 'agt-anthracite',
+  'blum-tandembox': 'blum-tandembox',
+};
+const materialDisplayName = (name: string, brand: string) => {
+  if (name === 'Рогожка Тихий лен') return 'Рогожка Тихий лён';
+  if (name === 'Петли с доводчиком' && brand === 'Hettich') return 'Петли с доводчиком Hettich';
+  return name;
+};
+const materialSwatchClass = (texture: string, index: number) =>
+  `swatch-${swatchClassByTexture[texture] ?? index % 8}`;
 const materialCategoryLabel = (category: string) => materialCategoryNames[category] ?? category;
 type CartLine = { product: FurnitureProduct; quantity: number };
 type PrintTemplate = 'spec' | 'invoice' | 'contract' | 'workshop';
@@ -230,7 +247,7 @@ function Storefront() {
     });
   };
 
-  const visibleMaterials = materials.filter((m) => (materialCategory === 'all' || m.category === materialCategory) && `${m.name} ${m.brand} ${m.category}`.toLowerCase().includes(materialSearch.toLowerCase()));
+  const visibleMaterials = materials.filter((m) => (materialCategory === 'all' || m.category === materialCategory) && `${materialDisplayName(m.name, m.brand)} ${m.brand} ${m.category}`.toLowerCase().includes(materialSearch.toLowerCase()));
   const productCategories = [...new Set(products.map((p) => p.category))];
   const visibleProducts = products.filter((p) => (productCategory === 'all' || p.category === productCategory) && `${p.name} ${p.description} ${catNames[p.category] ?? p.category}`.toLowerCase().includes(productSearch.toLowerCase()));
   return <main className="studio-grain storefront">
@@ -285,7 +302,38 @@ function Storefront() {
     <section id="materials" className="section material-section">
       <div className="section-heading compact"><div><span className="eyebrow">02 — Тактильная библиотека</span><h2>Материалы, которые<br /><em>хочется трогать.</em></h2></div><p>На фабрике подскажем, что лучше подойдёт именно вашему дому.</p></div>
       <div className="material-tools"><label className="material-search"><span className="sr-only">Поиск материала</span><input type="search" placeholder="Найти материал или бренд" value={materialSearch} onChange={(e) => setMaterialSearch(e.target.value)} data-testid="input-material-search" /></label><div className="filter-chips" role="group" aria-label="Категория материалов">{['all', ...new Set(materials.map((m) => m.category))].map((category) => <button key={category} className={materialCategory === category ? 'active' : ''} onClick={() => setMaterialCategory(category)}>{category === 'all' ? 'Все' : materialCategoryLabel(category)}</button>)}</div><button className="sample-case-button" disabled={!sampleIds.length} onClick={() => setSampleModal(true)} data-testid="button-request-samples">Запросить кейс · {sampleIds.length}/5</button></div>
-      {materialsQ.isLoading ? <SkeletonGrid count={4} /> : materialsQ.isError ? <Retry message="Не получилось загрузить каталог материалов." onRetry={() => materialsQ.refetch()} /> : visibleMaterials.length ? <div className="swatch-grid">{visibleMaterials.slice(0, 12).map((m, i) => <article className={`swatch-card ${chosenMaterials.includes(m.id) ? 'picked' : ''}`} key={m.id} data-testid={`card-material-${m.id}`}><button className="swatch-main" onClick={() => setChosenMaterials((list) => list.includes(m.id) ? list.filter((id) => id !== m.id) : [...list, m.id])} data-testid={`button-material-${m.id}`} aria-pressed={chosenMaterials.includes(m.id)}><span className={`swatch swatch-${i % 8}`} style={{ backgroundImage: m.texture?.startsWith('/') || m.texture?.startsWith('images/') ? `url(${assetUrl(m.texture)})` : undefined }}>{chosenMaterials.includes(m.id) && <Check size={18} />}</span><span className="swatch-copy"><b>{m.name}</b><small>{m.brand} · {materialCategoryLabel(m.category)}</small></span><span className="swatch-add">{chosenMaterials.includes(m.id) ? 'В проекте' : 'В проект'}</span></button><button className={`sample-add ${sampleIds.includes(m.id) ? 'selected' : ''}`} disabled={!sampleIds.includes(m.id) && sampleIds.length >= 5} onClick={() => setSampleIds((ids) => ids.includes(m.id) ? ids.filter((id) => id !== m.id) : ids.length < 5 ? [...ids, m.id] : ids)} aria-label={`${sampleIds.includes(m.id) ? 'Убрать из' : 'Добавить в'} кейс образцов: ${m.name}`} data-testid={`button-sample-${m.id}`}>{sampleIds.includes(m.id) ? <><Check size={12} /> В образцы</> : <><Plus size={12} /> Образец</>}</button></article>)}</div> : <div className="empty-products"><Layers3 size={22} /><div><b>По этому запросу ничего нет</b><span>Измените фильтр или поиск.</span></div></div>}
+      {materialsQ.isLoading ? <SkeletonGrid count={8} /> : materialsQ.isError ? <Retry message="Не получилось загрузить каталог материалов." onRetry={() => materialsQ.refetch()} /> : visibleMaterials.length ? (
+        <div className="swatch-grid">
+          {visibleMaterials.slice(0, 12).map((m, i) => {
+            const selected = chosenMaterials.includes(m.id);
+            const sampleSelected = sampleIds.includes(m.id);
+            const swatchClass = materialSwatchClass(m.texture, i);
+            const hardwareIcon = m.texture === 'metal' || m.texture === 'blum-tandembox';
+            return <article className={`swatch-card ${selected ? 'picked' : ''}`} key={m.id} data-testid={`card-material-${m.id}`}>
+              <button className="swatch-main" onClick={() => setChosenMaterials((list) => list.includes(m.id) ? list.filter((id) => id !== m.id) : [...list, m.id])} data-testid={`button-material-${m.id}`} aria-pressed={selected}>
+                <span className={`swatch ${swatchClass}`} title={materialTextureNames[m.texture] ?? materialCategoryLabel(m.category)} style={{ backgroundImage: m.texture?.startsWith('/') || m.texture?.startsWith('images/') ? `url(${assetUrl(m.texture)})` : undefined }}>
+                  {hardwareIcon && <svg className="material-hardware-icon" viewBox="0 0 48 48" aria-hidden="true">
+                    {m.texture === 'metal' ? <>
+                      <rect x="13" y="8" width="22" height="32" rx="3" />
+                      <path d="M19 12v24M29 12v24M19 19h10M19 29h10M11 14h4M11 34h4M33 14h4M33 34h4" />
+                      <circle cx="17" cy="14" r="1.3" /><circle cx="31" cy="34" r="1.3" />
+                    </> : <>
+                      <rect x="8" y="12" width="32" height="25" rx="3" />
+                      <path d="M12 16h24v7H12zM12 26h24v7H12zM6 17v15M42 17v15M17 19h3M28 29h3" />
+                    </>}
+                  </svg>}
+                  {selected && <Check className="swatch-selected-mark" size={17} />}
+                </span>
+                <span className="swatch-copy"><b>{materialDisplayName(m.name, m.brand)}</b><small>{m.brand} · {materialCategoryLabel(m.category)}</small></span>
+                <span className="swatch-add">{selected ? 'В проекте' : 'В проект'}</span>
+              </button>
+              <button className={`sample-add ${sampleSelected ? 'selected' : ''}`} disabled={!sampleSelected && sampleIds.length >= 5} onClick={() => setSampleIds((ids) => ids.includes(m.id) ? ids.filter((id) => id !== m.id) : ids.length < 5 ? [...ids, m.id] : ids)} aria-label={`${sampleSelected ? 'Убрать из' : 'Добавить в'} кейс образцов: ${materialDisplayName(m.name, m.brand)}`} data-testid={`button-sample-${m.id}`}>
+                {sampleSelected ? <><Check size={12} /> В образцы</> : <><Plus size={12} /> Образец</>}
+              </button>
+            </article>;
+          })}
+        </div>
+      ) : <div className="empty-products"><Layers3 size={22} /><div><b>По этому запросу ничего нет</b><span>Измените фильтр или поиск.</span></div></div>}
       <div className="material-footer"><span>{materials.length ? `${visibleMaterials.length} материалов по фильтру` : 'Подборка материалов-примеров'}</span><button onClick={() => document.getElementById('configure')?.scrollIntoView({ behavior: 'smooth' })}>Добавить выбранные в эскиз <ArrowRight size={15} /></button></div>
     </section>
 

@@ -163,6 +163,22 @@ try {
   }
 
   const materialsBefore = await request(baseUrl, "/furniture/materials");
+  assert(materialsBefore.length === 8, `Expected eight tactile samples, got ${materialsBefore.length}.`);
+  const sampleByName = new Map(materialsBefore.map((material) => [material.name, material]));
+  for (const [name, texture] of [
+    ["МДФ Кашемир матовый", "cashmere"],
+    ["Компакт-плита Графит", "graphite"],
+    ["Рогожка Тихий лен", "linen"],
+    ["ЛДСП Egger Белый базовый W908", "white-basic"],
+    ["Пластик AGT Supramat Антрацит", "agt-anthracite"],
+    ["Выдвижные ящики Blum Tandembox", "blum-tandembox"],
+  ]) {
+    assert(sampleByName.get(name)?.texture === texture, `Tactile sample "${name}" has an unexpected texture.`);
+  }
+  assert(
+    materialsBefore.some((material) => material.brand === "Hettich" && material.texture === "metal"),
+    "The Hettich sample must use a metal texture.",
+  );
   initialMaterial = materialsBefore.find((material) => Number(material.freeStock) > 2);
   assert(initialMaterial, "No seeded material has enough free stock for the reservation test.");
 
@@ -256,6 +272,7 @@ try {
   console.log("PASS: workshop status reserved material and reduced free stock");
   console.log("PASS: analytics included revenue and recomputed material costs");
   console.log("PASS: six Omsk demo orders, resolved claims, and five payroll roles are seeded");
+  console.log("PASS: eight tactile material samples use material-appropriate textures");
 } catch (error) {
   testError = error;
 } finally {
