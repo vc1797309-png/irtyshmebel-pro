@@ -124,7 +124,7 @@ const seedProducts = [
     price: 126000,
     widthMm: 1800,
     stock: 3,
-    imageUrl: "/oak-sideboard.jpg",
+    imageUrl: "/wardrobe-irtysh.webp",
     badge: "Хит",
   },
   {
@@ -134,7 +134,7 @@ const seedProducts = [
     price: 74900,
     widthMm: 1600,
     stock: 4,
-    imageUrl: "/oak-sideboard.jpg",
+    imageUrl: "/hallway-loft55.webp",
     badge: null,
   },
   {
@@ -144,7 +144,7 @@ const seedProducts = [
     price: 68500,
     widthMm: 1400,
     stock: 1,
-    imageUrl: "/oak-sideboard.jpg",
+    imageUrl: "/oak-dining-table.webp",
     badge: "Массив",
   },
   {
@@ -154,8 +154,18 @@ const seedProducts = [
     price: 32800,
     widthMm: 480,
     stock: 5,
-    imageUrl: "/oak-sideboard.jpg",
+    imageUrl: "/designer-chairs.webp",
     badge: null,
+  },
+  {
+    name: "Комод из шпона дуба «Омь»",
+    category: "wardrobe" as const,
+    description: "Комод из шпона дуба шириной 1400 мм для гостиной или спальни.",
+    price: 54900,
+    widthMm: 1400,
+    stock: 2,
+    imageUrl: "/oak-sideboard.jpg",
+    badge: "1400 мм",
   },
 ];
 
@@ -178,7 +188,7 @@ const seedProjects = [
     hardware: "Boyard, скрытые направляющие",
     durationDays: 17,
     price: 214000,
-    imageUrl: "/oak-sideboard.jpg",
+    imageUrl: "/zelena-reka-wardrobe.webp",
   },
   {
     title: "Прихожая для семьи в Нефтяниках",
@@ -188,7 +198,7 @@ const seedProjects = [
     hardware: "Hettich с доводчиками",
     durationDays: 15,
     price: 167000,
-    imageUrl: "/kitchen-studio.jpg",
+    imageUrl: "/neftyaniki-hallway.webp",
   },
 ];
 
@@ -302,6 +312,14 @@ export async function ensureFurnitureSeeds(): Promise<void> {
     db.insert(furnitureProductsTable).values(seedProducts).onConflictDoNothing(),
     db.insert(furnitureProjectsTable).values(seedProjects).onConflictDoNothing(),
     db.insert(furnitureOrdersTable).values(seedOrders).onConflictDoNothing(),
+  ]);
+  await Promise.all([
+    ...seedProducts.map(({ name, imageUrl }) =>
+      db.update(furnitureProductsTable).set({ imageUrl }).where(eq(furnitureProductsTable.name, name)),
+    ),
+    ...seedProjects.map(({ title, imageUrl }) =>
+      db.update(furnitureProjectsTable).set({ imageUrl }).where(eq(furnitureProjectsTable.title, title)),
+    ),
   ]);
   if (databaseMode === "demo-memory") {
     await db.insert(furnitureLaborRatesTable).values([

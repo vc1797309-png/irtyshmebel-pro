@@ -744,6 +744,7 @@ a { color: inherit; text-decoration: none; }
 .footer-contact small, .footer-end span { color: #8f867b; font-size: 9px; }
 .footer-end { display: grid; gap: 8px; justify-items: end; }
 .footer-end a { color: #9a5b25; font-size: 9px; display: flex; align-items: center; gap: 5px; font-weight: 700; }
+.footer-end span { max-width: 250px; text-align: right; line-height: 1.5; }
 .skeleton-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
 .skeleton-card { display: grid; gap: 9px; }
 .skeleton-card > div { height: 110px; background: linear-gradient(100deg,#e9e3d9 20%,#f4f0e9 40%,#e9e3d9 60%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
@@ -1033,6 +1034,9 @@ a { color: inherit; text-decoration: none; }
   .product-image { height: 190px; }
   .product-info h3 { font-size: 17px; }
   .product-info p { font-size: 8px; }
+  .catalog-tools .filter-chips { flex: 1 1 100%; width: 100%; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 4px 7px 9px; margin: -4px -7px -9px; scroll-padding-inline: 7px; overscroll-behavior-inline: contain; scrollbar-width: none; }
+  .catalog-tools .filter-chips::-webkit-scrollbar { display: none; }
+  .catalog-tools .filter-chips button { flex: 0 0 auto; white-space: nowrap; }
   .promise-section { padding: 62px 20px; }
   .promise-steps { grid-template-columns: 1fr 1fr; gap: 22px 15px; }
   .promise-steps span { margin-bottom: 13px; }
@@ -1041,7 +1045,7 @@ a { color: inherit; text-decoration: none; }
   .footer { padding: 27px 18px; flex-wrap: wrap; gap: 24px; }
   .footer-contact { order: 3; width: 100%; }
   .footer-end { margin-left: auto; }
-  .footer-end span { display: none; }
+  .footer-end span { display: block; font-size: 8px; }
   .form-split { grid-template-columns: 1fr; gap: 0; }
   .crm-app { display: block; }
   .crm-sidebar { width: 100%; min-height: 0; height: auto; padding: 10px 14px; border-right: 0; border-bottom: 1px solid #ddd9d0; display: grid; grid-template-columns: 1fr auto auto; align-items: center; }
@@ -1086,6 +1090,71 @@ a { color: inherit; text-decoration: none; }
   .print-root header { display: flex; justify-content: space-between; border-bottom: 1px solid #aaa; padding-bottom: 12px; font-size: 10px; }
   .print-root table { width: 100%; margin: 24px 0; border-collapse: collapse; }
   .print-root td, .print-root th { border: 1px solid #aaa; text-align: left; padding: 9px; }
+}
+
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  body.quote-print-mode,
+  body.quote-print-mode #root {
+    width: 210mm !important;
+    height: 297mm !important;
+    min-height: 0 !important;
+    max-height: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  body.quote-print-mode #root { position: relative !important; overflow: visible !important; }
+  body.quote-print-mode #root > * { min-height: 0 !important; }
+  body.quote-print-mode #root > main.storefront { min-height: 0 !important; height: 0 !important; overflow: visible !important; }
+  body.quote-print-mode #root > main.storefront > :not(.quote-print-root) { display: none !important; }
+  body.quote-print-mode * { visibility: hidden !important; }
+  body.quote-print-mode .quote-print-root,
+  body.quote-print-mode .quote-print-root * { visibility: visible !important; }
+  body.quote-print-mode .quote-print-root {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 auto auto 0 !important;
+    width: 210mm !important;
+    height: 297mm !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    padding: 10mm 12mm 8mm !important;
+    margin: 0 !important;
+    background: #fff !important;
+    color: #28261f !important;
+    font: 8.5pt/1.28 Georgia, 'Times New Roman', serif !important;
+    z-index: 999999 !important;
+    break-after: avoid-page !important;
+    page-break-after: avoid !important;
+  }
+  body.quote-print-mode .quote-print-root header {
+    display: flex !important;
+    justify-content: space-between;
+    gap: 10mm;
+    padding: 0 0 3mm;
+    border-bottom: .3mm solid #c8b89c;
+    font-size: 7pt;
+  }
+  .quote-print-root header span { color: #777064; text-align: right; }
+  .quote-print-root h1 { margin: 4mm 0 2mm; font: 700 19pt/1.1 Georgia,serif; }
+  .quote-print-root h2 { margin: 2.5mm 0 1.5mm; font: 700 10pt Georgia,serif; color: #765332; }
+  .quote-print-root p { margin: 1.2mm 0; }
+  .quote-print-summary { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6mm; padding-bottom: 1.5mm; }
+  .quote-print-summary p { display: flex; gap: 2mm; }
+  .quote-print-summary b { min-width: 20mm; color: #6e675c; }
+  .quote-print-sketch { margin-top: 1mm; }
+  .quote-print-sketch svg { display: block; width: 100%; height: 55mm; }
+  .quote-print-sketch svg text { fill: #765332; font: 10px Georgia,serif; }
+  .quote-print-sketch small { display: block; color: #777064; font-size: 7pt; }
+  .quote-print-costs table { width: 100%; margin: 0; border-collapse: collapse; }
+  .quote-print-costs td, .quote-print-costs th { border: .25mm solid #d5cbbb; padding: 1.5mm 2mm; text-align: left; }
+  .quote-print-costs td:last-child, .quote-print-costs th:last-child { text-align: right; white-space: nowrap; }
+  .quote-print-total { background: #f3f0e9; }
+  .quote-print-payments > div { display: grid; grid-template-columns: repeat(3,1fr); gap: 2mm; }
+  .quote-print-payments p { display: grid; gap: 1mm; margin: 0; padding: 2mm; border: .25mm solid #d5cbbb; }
+  .quote-print-payments strong { color: #765332; }
+  .quote-print-root footer { margin-top: 3mm; padding-top: 2mm; border-top: .25mm solid #d5cbbb; color: #777064; font-size: 7pt; }
 }
 
 .prototype-banner { padding: 7px 5.2vw; display: flex; justify-content: center; align-items: center; gap: 8px; color: #72502f; background: #eee3d4; font-size: 9px; letter-spacing: .2px; }
@@ -1172,4 +1241,11 @@ a { color: inherit; text-decoration: none; }
   .kanban-card-main { min-width: 0; }
   .kanban-next { width: 100px; border-top: 0; border-left: 1px solid #eee9e1; }
   .print-tool-buttons { display: grid; grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 390px) {
+  .hero h1 { font-size: clamp(40px, 11.5vw, 45px); letter-spacing: -1.8px; }
+  .section-heading h2, .project-head h2, .promise-section h2 { font-size: clamp(36px, 10.5vw, 41px); letter-spacing: -1.6px; }
+  .catalog-tools .filter-chips { gap: 6px; }
+  .catalog-tools .filter-chips button { padding-inline: 11px; }
 }
