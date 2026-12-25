@@ -133,6 +133,22 @@ export class ObjectStorageService {
     });
   }
 
+  async getScopedObjectEntityUploadURL(scope: string): Promise<string> {
+    if (!/^[a-z0-9/_-]+$/i.test(scope) || scope.split("/").some((part) => !part || part === "." || part === "..")) {
+      throw new Error("Invalid private object scope");
+    }
+    const privateObjectDir = this.getPrivateObjectDir();
+    const objectId = randomUUID();
+    const fullPath = `${privateObjectDir}/${scope}/${objectId}`;
+    const { bucketName, objectName } = parseObjectPath(fullPath);
+    return signObjectURL({
+      bucketName,
+      objectName,
+      method: "PUT",
+      ttlSec: 900,
+    });
+  }
+
   async getObjectEntityFile(objectPath: string): Promise<File> {
     if (!objectPath.startsWith('/objects/')) {
       throw new ObjectNotFoundError();

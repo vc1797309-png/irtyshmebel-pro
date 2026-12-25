@@ -4603,7 +4603,7 @@ export const GetFurnitureProjectsResponse = zod.array(GetFurnitureProjectsRespon
 
 
 /**
- * @summary List orders for the demonstration CRM
+ * @summary List orders for authorized workshop staff
  */
 export const GetFurnitureOrdersQueryParams = zod.object({
   "status": zod.enum(['new', 'measure', 'workshop', 'assembly', 'delivery', 'completed', 'cancelled']).optional()
@@ -4624,6 +4624,9 @@ export const getFurnitureOrdersResponseMeasurementFloorMax = 100;
 
 export const getFurnitureOrdersResponseMeasurementNotesMax = 1000;
 
+export const getFurnitureOrdersResponseMeasurementPhotosItemRegExp = new RegExp('^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$');
+export const getFurnitureOrdersResponseMeasurementPhotosMax = 12;
+
 export const getFurnitureOrdersResponsePartsItemNameMax = 100;
 
 export const getFurnitureOrdersResponsePartsItemWidthMmMax = 2800;
@@ -4632,6 +4635,7 @@ export const getFurnitureOrdersResponsePartsItemHeightMmMax = 2070;
 
 export const getFurnitureOrdersResponsePartsItemQuantityMax = 200;
 
+
 export const getFurnitureOrdersResponseClaimsItemEstimatedLossMin = 0;
 
 export const getFurnitureOrdersResponseLaborItemQuantityMin = 0;
@@ -4639,6 +4643,9 @@ export const getFurnitureOrdersResponseLaborItemQuantityMin = 0;
 export const getFurnitureOrdersResponseLaborItemRatePerUnitMin = 0;
 
 export const getFurnitureOrdersResponseLaborItemAmountMin = 0;
+
+export const getFurnitureOrdersResponseTrackingTokenMin = 32;
+export const getFurnitureOrdersResponseTrackingTokenMax = 128;
 
 
 
@@ -4683,7 +4690,8 @@ export const GetFurnitureOrdersResponseItem = zod.object({
   "ventilation": zod.boolean(),
   "floor": zod.int().min(1).max(getFurnitureOrdersResponseMeasurementFloorMax).nullable(),
   "freightElevator": zod.boolean(),
-  "notes": zod.string().max(getFurnitureOrdersResponseMeasurementNotesMax)
+  "notes": zod.string().max(getFurnitureOrdersResponseMeasurementNotesMax),
+  "photos": zod.array(zod.string().regex(getFurnitureOrdersResponseMeasurementPhotosItemRegExp)).max(getFurnitureOrdersResponseMeasurementPhotosMax)
 }),
   "parts": zod.array(zod.object({
   "id": zod.string(),
@@ -4693,7 +4701,8 @@ export const GetFurnitureOrdersResponseItem = zod.object({
   "quantity": zod.int().min(1).max(getFurnitureOrdersResponsePartsItemQuantityMax),
   "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
   "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
-  "canRotate": zod.boolean()
+  "canRotate": zod.boolean(),
+  "materialId": zod.int().min(1).optional()
 })),
   "claims": zod.array(zod.object({
   "id": zod.string(),
@@ -4713,13 +4722,15 @@ export const GetFurnitureOrdersResponseItem = zod.object({
   "amount": zod.int().min(getFurnitureOrdersResponseLaborItemAmountMin)
 })),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "trackingToken": zod.string().min(getFurnitureOrdersResponseTrackingTokenMin).max(getFurnitureOrdersResponseTrackingTokenMax).nullish(),
+  "notificationStatus": zod.enum(['disabled', 'sent', 'failed']).optional()
 })
 export const GetFurnitureOrdersResponse = zod.array(GetFurnitureOrdersResponseItem)
 
 
 /**
- * @summary Save a configurator request or shop purchase
+ * @summary Create a customer request using server-verified pricing
  */
 export const createFurnitureOrderBodyCustomerNameMin = 2;
 export const createFurnitureOrderBodyCustomerNameMax = 120;
@@ -4738,23 +4749,28 @@ export const createFurnitureOrderBodyProductNameMax = 160;
 export const createFurnitureOrderBodySummaryMin = 2;
 export const createFurnitureOrderBodySummaryMax = 2000;
 
-export const createFurnitureOrderBodyTotalPriceMin = 0;
-
 export const createFurnitureOrderBodyConfigurationWidthMmMin = 600;
 export const createFurnitureOrderBodyConfigurationWidthMmMax = 12000;
 
 export const createFurnitureOrderBodyConfigurationDepthMmMin = 300;
 export const createFurnitureOrderBodyConfigurationDepthMmMax = 6000;
 
+export const createFurnitureOrderBodyPricingOptionsFloorMax = 100;
+
 
 export const createFurnitureOrderBodyItemsItemUnitPriceMin = 0;
 
 export const createFurnitureOrderBodyItemsMax = 50;
 
+export const createFurnitureOrderBodyCompanyWebsiteMax = 200;
+
+export const createFurnitureOrderBodyCaptchaTokenMax = 4096;
+
 
 
 export const CreateFurnitureOrderBody = zod.object({
   "kind": zod.enum(['custom', 'store']),
+  "requestType": zod.enum(['quote', 'samples']).optional(),
   "customerName": zod.string().min(createFurnitureOrderBodyCustomerNameMin).max(createFurnitureOrderBodyCustomerNameMax),
   "phone": zod.string().min(createFurnitureOrderBodyPhoneMin).max(createFurnitureOrderBodyPhoneMax),
   "district": zod.string().min(createFurnitureOrderBodyDistrictMin).max(createFurnitureOrderBodyDistrictMax),
@@ -4762,7 +4778,6 @@ export const CreateFurnitureOrderBody = zod.object({
   "productName": zod.string().min(createFurnitureOrderBodyProductNameMin).max(createFurnitureOrderBodyProductNameMax),
   "summary": zod.string().min(createFurnitureOrderBodySummaryMin).max(createFurnitureOrderBodySummaryMax),
   "leadSource": zod.enum(['Яндекс.Директ', '2ГИС', 'Сарафанное радио', 'Авито', 'Сайт']).optional(),
-  "totalPrice": zod.int().min(createFurnitureOrderBodyTotalPriceMin),
   "configuration": zod.object({
   "layout": zod.enum(['straight', 'corner', 'u-shaped', 'island', 'wardrobe']),
   "widthMm": zod.int().min(createFurnitureOrderBodyConfigurationWidthMmMin).max(createFurnitureOrderBodyConfigurationWidthMmMax),
@@ -4771,13 +4786,20 @@ export const CreateFurnitureOrderBody = zod.object({
   "appliances": zod.array(zod.string()),
   "mezzanine": zod.boolean()
 }),
+  "pricingOptions": zod.object({
+  "floor": zod.int().min(1).max(createFurnitureOrderBodyPricingOptionsFloorMax),
+  "hasElevator": zod.boolean(),
+  "assembly": zod.boolean()
+}),
   "items": zod.array(zod.object({
   "productId": zod.int(),
   "name": zod.string(),
   "quantity": zod.int().min(1),
   "unitPrice": zod.int().min(createFurnitureOrderBodyItemsItemUnitPriceMin)
 })).max(createFurnitureOrderBodyItemsMax),
-  "consent": zod.boolean()
+  "consent": zod.boolean(),
+  "companyWebsite": zod.string().max(createFurnitureOrderBodyCompanyWebsiteMax).optional(),
+  "captchaToken": zod.string().max(createFurnitureOrderBodyCaptchaTokenMax).optional()
 })
 
 export const createFurnitureOrderResponseConfigurationWidthMmMin = 600;
@@ -4795,6 +4817,9 @@ export const createFurnitureOrderResponseMeasurementFloorMax = 100;
 
 export const createFurnitureOrderResponseMeasurementNotesMax = 1000;
 
+export const createFurnitureOrderResponseMeasurementPhotosItemRegExp = new RegExp('^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$');
+export const createFurnitureOrderResponseMeasurementPhotosMax = 12;
+
 export const createFurnitureOrderResponsePartsItemNameMax = 100;
 
 export const createFurnitureOrderResponsePartsItemWidthMmMax = 2800;
@@ -4803,6 +4828,7 @@ export const createFurnitureOrderResponsePartsItemHeightMmMax = 2070;
 
 export const createFurnitureOrderResponsePartsItemQuantityMax = 200;
 
+
 export const createFurnitureOrderResponseClaimsItemEstimatedLossMin = 0;
 
 export const createFurnitureOrderResponseLaborItemQuantityMin = 0;
@@ -4810,6 +4836,9 @@ export const createFurnitureOrderResponseLaborItemQuantityMin = 0;
 export const createFurnitureOrderResponseLaborItemRatePerUnitMin = 0;
 
 export const createFurnitureOrderResponseLaborItemAmountMin = 0;
+
+export const createFurnitureOrderResponseTrackingTokenMin = 32;
+export const createFurnitureOrderResponseTrackingTokenMax = 128;
 
 
 
@@ -4854,7 +4883,8 @@ export const CreateFurnitureOrderResponse = zod.object({
   "ventilation": zod.boolean(),
   "floor": zod.int().min(1).max(createFurnitureOrderResponseMeasurementFloorMax).nullable(),
   "freightElevator": zod.boolean(),
-  "notes": zod.string().max(createFurnitureOrderResponseMeasurementNotesMax)
+  "notes": zod.string().max(createFurnitureOrderResponseMeasurementNotesMax),
+  "photos": zod.array(zod.string().regex(createFurnitureOrderResponseMeasurementPhotosItemRegExp)).max(createFurnitureOrderResponseMeasurementPhotosMax)
 }),
   "parts": zod.array(zod.object({
   "id": zod.string(),
@@ -4864,7 +4894,8 @@ export const CreateFurnitureOrderResponse = zod.object({
   "quantity": zod.int().min(1).max(createFurnitureOrderResponsePartsItemQuantityMax),
   "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
   "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
-  "canRotate": zod.boolean()
+  "canRotate": zod.boolean(),
+  "materialId": zod.int().min(1).optional()
 })),
   "claims": zod.array(zod.object({
   "id": zod.string(),
@@ -4884,7 +4915,9 @@ export const CreateFurnitureOrderResponse = zod.object({
   "amount": zod.int().min(createFurnitureOrderResponseLaborItemAmountMin)
 })),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "trackingToken": zod.string().min(createFurnitureOrderResponseTrackingTokenMin).max(createFurnitureOrderResponseTrackingTokenMax).nullish(),
+  "notificationStatus": zod.enum(['disabled', 'sent', 'failed']).optional()
 })
 
 
@@ -4913,6 +4946,9 @@ export const getFurnitureOrderResponseMeasurementFloorMax = 100;
 
 export const getFurnitureOrderResponseMeasurementNotesMax = 1000;
 
+export const getFurnitureOrderResponseMeasurementPhotosItemRegExp = new RegExp('^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$');
+export const getFurnitureOrderResponseMeasurementPhotosMax = 12;
+
 export const getFurnitureOrderResponsePartsItemNameMax = 100;
 
 export const getFurnitureOrderResponsePartsItemWidthMmMax = 2800;
@@ -4921,6 +4957,7 @@ export const getFurnitureOrderResponsePartsItemHeightMmMax = 2070;
 
 export const getFurnitureOrderResponsePartsItemQuantityMax = 200;
 
+
 export const getFurnitureOrderResponseClaimsItemEstimatedLossMin = 0;
 
 export const getFurnitureOrderResponseLaborItemQuantityMin = 0;
@@ -4928,6 +4965,9 @@ export const getFurnitureOrderResponseLaborItemQuantityMin = 0;
 export const getFurnitureOrderResponseLaborItemRatePerUnitMin = 0;
 
 export const getFurnitureOrderResponseLaborItemAmountMin = 0;
+
+export const getFurnitureOrderResponseTrackingTokenMin = 32;
+export const getFurnitureOrderResponseTrackingTokenMax = 128;
 
 
 
@@ -4972,7 +5012,8 @@ export const GetFurnitureOrderResponse = zod.object({
   "ventilation": zod.boolean(),
   "floor": zod.int().min(1).max(getFurnitureOrderResponseMeasurementFloorMax).nullable(),
   "freightElevator": zod.boolean(),
-  "notes": zod.string().max(getFurnitureOrderResponseMeasurementNotesMax)
+  "notes": zod.string().max(getFurnitureOrderResponseMeasurementNotesMax),
+  "photos": zod.array(zod.string().regex(getFurnitureOrderResponseMeasurementPhotosItemRegExp)).max(getFurnitureOrderResponseMeasurementPhotosMax)
 }),
   "parts": zod.array(zod.object({
   "id": zod.string(),
@@ -4982,7 +5023,8 @@ export const GetFurnitureOrderResponse = zod.object({
   "quantity": zod.int().min(1).max(getFurnitureOrderResponsePartsItemQuantityMax),
   "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
   "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
-  "canRotate": zod.boolean()
+  "canRotate": zod.boolean(),
+  "materialId": zod.int().min(1).optional()
 })),
   "claims": zod.array(zod.object({
   "id": zod.string(),
@@ -5002,7 +5044,9 @@ export const GetFurnitureOrderResponse = zod.object({
   "amount": zod.int().min(getFurnitureOrderResponseLaborItemAmountMin)
 })),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "trackingToken": zod.string().min(getFurnitureOrderResponseTrackingTokenMin).max(getFurnitureOrderResponseTrackingTokenMax).nullish(),
+  "notificationStatus": zod.enum(['disabled', 'sent', 'failed']).optional()
 })
 
 
@@ -5040,6 +5084,9 @@ export const updateFurnitureOrderResponseMeasurementFloorMax = 100;
 
 export const updateFurnitureOrderResponseMeasurementNotesMax = 1000;
 
+export const updateFurnitureOrderResponseMeasurementPhotosItemRegExp = new RegExp('^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$');
+export const updateFurnitureOrderResponseMeasurementPhotosMax = 12;
+
 export const updateFurnitureOrderResponsePartsItemNameMax = 100;
 
 export const updateFurnitureOrderResponsePartsItemWidthMmMax = 2800;
@@ -5048,6 +5095,7 @@ export const updateFurnitureOrderResponsePartsItemHeightMmMax = 2070;
 
 export const updateFurnitureOrderResponsePartsItemQuantityMax = 200;
 
+
 export const updateFurnitureOrderResponseClaimsItemEstimatedLossMin = 0;
 
 export const updateFurnitureOrderResponseLaborItemQuantityMin = 0;
@@ -5055,6 +5103,9 @@ export const updateFurnitureOrderResponseLaborItemQuantityMin = 0;
 export const updateFurnitureOrderResponseLaborItemRatePerUnitMin = 0;
 
 export const updateFurnitureOrderResponseLaborItemAmountMin = 0;
+
+export const updateFurnitureOrderResponseTrackingTokenMin = 32;
+export const updateFurnitureOrderResponseTrackingTokenMax = 128;
 
 
 
@@ -5099,7 +5150,8 @@ export const UpdateFurnitureOrderResponse = zod.object({
   "ventilation": zod.boolean(),
   "floor": zod.int().min(1).max(updateFurnitureOrderResponseMeasurementFloorMax).nullable(),
   "freightElevator": zod.boolean(),
-  "notes": zod.string().max(updateFurnitureOrderResponseMeasurementNotesMax)
+  "notes": zod.string().max(updateFurnitureOrderResponseMeasurementNotesMax),
+  "photos": zod.array(zod.string().regex(updateFurnitureOrderResponseMeasurementPhotosItemRegExp)).max(updateFurnitureOrderResponseMeasurementPhotosMax)
 }),
   "parts": zod.array(zod.object({
   "id": zod.string(),
@@ -5109,7 +5161,8 @@ export const UpdateFurnitureOrderResponse = zod.object({
   "quantity": zod.int().min(1).max(updateFurnitureOrderResponsePartsItemQuantityMax),
   "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
   "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
-  "canRotate": zod.boolean()
+  "canRotate": zod.boolean(),
+  "materialId": zod.int().min(1).optional()
 })),
   "claims": zod.array(zod.object({
   "id": zod.string(),
@@ -5129,7 +5182,9 @@ export const UpdateFurnitureOrderResponse = zod.object({
   "amount": zod.int().min(updateFurnitureOrderResponseLaborItemAmountMin)
 })),
   "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date()
+  "updatedAt": zod.coerce.date(),
+  "trackingToken": zod.string().min(updateFurnitureOrderResponseTrackingTokenMin).max(updateFurnitureOrderResponseTrackingTokenMax).nullish(),
+  "notificationStatus": zod.enum(['disabled', 'sent', 'failed']).optional()
 })
 
 
@@ -5157,15 +5212,44 @@ export const GetFurnitureRuntimeResponse = zod.object({
 
 
 /**
+ * @summary Read current workshop authentication and role status
+ */
+export const GetFurnitureAuthSessionResponse = zod.object({
+  "publicDemo": zod.boolean(),
+  "authenticated": zod.boolean(),
+  "role": zod.union([zod.enum(['owner', 'manager', 'technologist']),zod.null()])
+})
+
+
+/**
+ * @summary Read recent workshop changes for the owner
+ */
+export const GetFurnitureAuditLogResponseItem = zod.object({
+  "id": zod.int(),
+  "actorId": zod.string(),
+  "actorRole": zod.enum(['owner', 'manager', 'technologist']),
+  "action": zod.string(),
+  "resource": zod.string(),
+  "resourceId": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const GetFurnitureAuditLogResponse = zod.array(GetFurnitureAuditLogResponseItem)
+
+
+/**
  * @summary Read customer-safe order progress by contract number
  */
 export const trackFurnitureOrderQueryContractNumberMin = 6;
 export const trackFurnitureOrderQueryContractNumberMax = 40;
 
+export const trackFurnitureOrderQueryTokenMin = 32;
+export const trackFurnitureOrderQueryTokenMax = 128;
+
 
 
 export const TrackFurnitureOrderQueryParams = zod.object({
-  "contractNumber": zod.coerce.string().min(trackFurnitureOrderQueryContractNumberMin).max(trackFurnitureOrderQueryContractNumberMax)
+  "contractNumber": zod.coerce.string().min(trackFurnitureOrderQueryContractNumberMin).max(trackFurnitureOrderQueryContractNumberMax).optional(),
+  "token": zod.coerce.string().min(trackFurnitureOrderQueryTokenMin).max(trackFurnitureOrderQueryTokenMax).optional()
 })
 
 export const TrackFurnitureOrderResponse = zod.object({
@@ -5345,7 +5429,8 @@ export const GetFurnitureProductionResponse = zod.object({
   "plannedInstallDate": zod.coerce.date().nullable(),
   "prepaymentAmount": zod.int(),
   "balanceAmount": zod.int(),
-  "technicianComment": zod.string()
+  "technicianComment": zod.string(),
+  "notificationStatus": zod.enum(['disabled', 'sent', 'failed']).optional()
 })
 
 
@@ -5378,7 +5463,8 @@ export const UpdateFurnitureProductionResponse = zod.object({
   "plannedInstallDate": zod.coerce.date().nullable(),
   "prepaymentAmount": zod.int(),
   "balanceAmount": zod.int(),
-  "technicianComment": zod.string()
+  "technicianComment": zod.string(),
+  "notificationStatus": zod.enum(['disabled', 'sent', 'failed']).optional()
 })
 
 
@@ -5402,6 +5488,7 @@ export const getFurnitureOrderPartsResponseQuantityMax = 200;
 
 
 
+
 export const GetFurnitureOrderPartsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string().min(1).max(getFurnitureOrderPartsResponseNameMax),
@@ -5410,7 +5497,8 @@ export const GetFurnitureOrderPartsResponseItem = zod.object({
   "quantity": zod.int().min(1).max(getFurnitureOrderPartsResponseQuantityMax),
   "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
   "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
-  "canRotate": zod.boolean()
+  "canRotate": zod.boolean(),
+  "materialId": zod.int().min(1).optional()
 })
 export const GetFurnitureOrderPartsResponse = zod.array(GetFurnitureOrderPartsResponseItem)
 
@@ -5433,6 +5521,7 @@ export const saveFurnitureOrderPartsBodyPartsItemHeightMmMax = 2070;
 
 export const saveFurnitureOrderPartsBodyPartsItemQuantityMax = 200;
 
+
 export const saveFurnitureOrderPartsBodyPartsMax = 100;
 
 
@@ -5446,7 +5535,8 @@ export const SaveFurnitureOrderPartsBody = zod.object({
   "quantity": zod.int().min(1).max(saveFurnitureOrderPartsBodyPartsItemQuantityMax),
   "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
   "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
-  "canRotate": zod.boolean()
+  "canRotate": zod.boolean(),
+  "materialId": zod.int().min(1).optional()
 })).max(saveFurnitureOrderPartsBodyPartsMax)
 })
 
@@ -5460,6 +5550,7 @@ export const saveFurnitureOrderPartsResponseQuantityMax = 200;
 
 
 
+
 export const SaveFurnitureOrderPartsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string().min(1).max(saveFurnitureOrderPartsResponseNameMax),
@@ -5468,7 +5559,8 @@ export const SaveFurnitureOrderPartsResponseItem = zod.object({
   "quantity": zod.int().min(1).max(saveFurnitureOrderPartsResponseQuantityMax),
   "edgeMm": zod.union([zod.literal(0),zod.literal(0.4),zod.literal(2)]),
   "grainDirection": zod.enum(['horizontal', 'vertical', 'none']),
-  "canRotate": zod.boolean()
+  "canRotate": zod.boolean(),
+  "materialId": zod.int().min(1).optional()
 })
 export const SaveFurnitureOrderPartsResponse = zod.array(SaveFurnitureOrderPartsResponseItem)
 
@@ -5499,7 +5591,122 @@ export const GetFurnitureCutPlanResponse = zod.object({
   "widthMm": zod.int(),
   "heightMm": zod.int(),
   "rotated": zod.boolean()
+})),
+  "offcutPlacements": zod.array(zod.object({
+  "offcutId": zod.int(),
+  "partId": zod.string(),
+  "name": zod.string(),
+  "widthMm": zod.int(),
+  "heightMm": zod.int(),
+  "rotated": zod.boolean()
 }))
+})
+
+
+/**
+ * @summary Download a CSV parts specification
+ */
+
+
+
+export const ExportFurnitureOrderPartsCsvParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const ExportFurnitureOrderPartsCsvResponse = zod.unknown()
+
+
+/**
+ * @summary Open printable part labels with Code 128 barcodes
+ */
+
+
+
+export const GetFurnitureOrderPartLabelsParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const GetFurnitureOrderPartLabelsResponse = zod.unknown()
+
+
+/**
+ * @summary Read material availability and reservation state for an order
+ */
+
+
+
+export const GetFurnitureOrderMaterialStatusParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const GetFurnitureOrderMaterialStatusResponseItem = zod.object({
+  "materialId": zod.int(),
+  "materialName": zod.string(),
+  "category": zod.string(),
+  "quantity": zod.number(),
+  "unit": zod.string(),
+  "freeStock": zod.number(),
+  "state": zod.enum(['in_stock', 'reserved', 'to_purchase']),
+  "shortage": zod.number().optional()
+})
+export const GetFurnitureOrderMaterialStatusResponse = zod.array(GetFurnitureOrderMaterialStatusResponseItem)
+
+
+/**
+ * @summary List current material deficits across active orders
+ */
+export const GetFurniturePurchaseListResponseItem = zod.object({
+  "materialId": zod.int(),
+  "materialName": zod.string(),
+  "category": zod.string(),
+  "quantity": zod.number(),
+  "unit": zod.string(),
+  "orderNumbers": zod.array(zod.string())
+})
+export const GetFurniturePurchaseListResponse = zod.array(GetFurniturePurchaseListResponseItem)
+
+
+/**
+ * @summary List workshop offcuts
+ */
+export const GetFurnitureOffcutsResponseItem = zod.object({
+  "id": zod.int(),
+  "materialId": zod.int(),
+  "materialName": zod.string(),
+  "widthMm": zod.int(),
+  "heightMm": zod.int(),
+  "state": zod.enum(['available', 'reserved', 'consumed']),
+  "reservedOrderId": zod.int().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const GetFurnitureOffcutsResponse = zod.array(GetFurnitureOffcutsResponseItem)
+
+
+/**
+ * @summary Register a reusable offcut
+ */
+
+export const createFurnitureOffcutBodyWidthMmMax = 2800;
+
+export const createFurnitureOffcutBodyHeightMmMax = 2070;
+
+
+
+export const CreateFurnitureOffcutBody = zod.object({
+  "materialId": zod.int().min(1),
+  "widthMm": zod.int().min(1).max(createFurnitureOffcutBodyWidthMmMax),
+  "heightMm": zod.int().min(1).max(createFurnitureOffcutBodyHeightMmMax)
+})
+
+export const CreateFurnitureOffcutResponse = zod.object({
+  "id": zod.int(),
+  "materialId": zod.int(),
+  "materialName": zod.string(),
+  "widthMm": zod.int(),
+  "heightMm": zod.int(),
+  "state": zod.enum(['available', 'reserved', 'consumed']),
+  "reservedOrderId": zod.int().nullable(),
+  "createdAt": zod.coerce.date()
 })
 
 
@@ -5517,6 +5724,9 @@ export const getFurnitureMeasurementResponseFloorMax = 100;
 
 export const getFurnitureMeasurementResponseNotesMax = 1000;
 
+export const getFurnitureMeasurementResponsePhotosItemRegExp = new RegExp('^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$');
+export const getFurnitureMeasurementResponsePhotosMax = 12;
+
 
 
 export const GetFurnitureMeasurementResponse = zod.object({
@@ -5527,7 +5737,8 @@ export const GetFurnitureMeasurementResponse = zod.object({
   "ventilation": zod.boolean(),
   "floor": zod.int().min(1).max(getFurnitureMeasurementResponseFloorMax).nullable(),
   "freightElevator": zod.boolean(),
-  "notes": zod.string().max(getFurnitureMeasurementResponseNotesMax)
+  "notes": zod.string().max(getFurnitureMeasurementResponseNotesMax),
+  "photos": zod.array(zod.string().regex(getFurnitureMeasurementResponsePhotosItemRegExp)).max(getFurnitureMeasurementResponsePhotosMax)
 })
 
 
@@ -5545,6 +5756,9 @@ export const saveFurnitureMeasurementBodyOneFloorMax = 100;
 
 export const saveFurnitureMeasurementBodyOneNotesMax = 1000;
 
+export const saveFurnitureMeasurementBodyOnePhotosItemRegExp = new RegExp('^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$');
+export const saveFurnitureMeasurementBodyOnePhotosMax = 12;
+
 
 
 export const SaveFurnitureMeasurementBody = zod.object({
@@ -5555,12 +5769,16 @@ export const SaveFurnitureMeasurementBody = zod.object({
   "ventilation": zod.boolean(),
   "floor": zod.int().min(1).max(saveFurnitureMeasurementBodyOneFloorMax).nullable(),
   "freightElevator": zod.boolean(),
-  "notes": zod.string().max(saveFurnitureMeasurementBodyOneNotesMax)
+  "notes": zod.string().max(saveFurnitureMeasurementBodyOneNotesMax),
+  "photos": zod.array(zod.string().regex(saveFurnitureMeasurementBodyOnePhotosItemRegExp)).max(saveFurnitureMeasurementBodyOnePhotosMax)
 })
 
 export const saveFurnitureMeasurementResponseFloorMax = 100;
 
 export const saveFurnitureMeasurementResponseNotesMax = 1000;
+
+export const saveFurnitureMeasurementResponsePhotosItemRegExp = new RegExp('^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$');
+export const saveFurnitureMeasurementResponsePhotosMax = 12;
 
 
 
@@ -5572,7 +5790,140 @@ export const SaveFurnitureMeasurementResponse = zod.object({
   "ventilation": zod.boolean(),
   "floor": zod.int().min(1).max(saveFurnitureMeasurementResponseFloorMax).nullable(),
   "freightElevator": zod.boolean(),
-  "notes": zod.string().max(saveFurnitureMeasurementResponseNotesMax)
+  "notes": zod.string().max(saveFurnitureMeasurementResponseNotesMax),
+  "photos": zod.array(zod.string().regex(saveFurnitureMeasurementResponsePhotosItemRegExp)).max(saveFurnitureMeasurementResponsePhotosMax)
+})
+
+
+/**
+ * @summary Request a private upload URL for an order measurement photo
+ */
+
+
+
+export const RequestFurnitureMeasurementPhotoUploadParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const requestFurnitureMeasurementPhotoUploadBodyNameMax = 255;
+
+
+export const requestFurnitureMeasurementPhotoUploadBodyContentTypeMax = 150;
+
+
+
+export const RequestFurnitureMeasurementPhotoUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestFurnitureMeasurementPhotoUploadBodyNameMax),
+  "size": zod.int().min(1),
+  "contentType": zod.string().min(1).max(requestFurnitureMeasurementPhotoUploadBodyContentTypeMax)
+})
+
+export const RequestFurnitureMeasurementPhotoUploadResponse = zod.object({
+  "uploadURL": zod.url(),
+  "objectPath": zod.string()
+})
+
+
+/**
+ * @summary Attach an uploaded photo to an order measurement
+ */
+
+
+
+export const AttachFurnitureMeasurementPhotoParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const attachFurnitureMeasurementPhotoBodyObjectPathRegExp = new RegExp('^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$');
+
+
+export const AttachFurnitureMeasurementPhotoBody = zod.object({
+  "objectPath": zod.string().regex(attachFurnitureMeasurementPhotoBodyObjectPathRegExp)
+})
+
+export const attachFurnitureMeasurementPhotoResponseFloorMax = 100;
+
+export const attachFurnitureMeasurementPhotoResponseNotesMax = 1000;
+
+export const attachFurnitureMeasurementPhotoResponsePhotosItemRegExp = new RegExp('^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$');
+export const attachFurnitureMeasurementPhotoResponsePhotosMax = 12;
+
+
+
+export const AttachFurnitureMeasurementPhotoResponse = zod.object({
+  "corners90": zod.boolean(),
+  "wallMaterial": zod.enum(['', 'concrete', 'brick', 'drywall', 'other']),
+  "gasRiser": zod.boolean(),
+  "waterOutlets": zod.boolean(),
+  "ventilation": zod.boolean(),
+  "floor": zod.int().min(1).max(attachFurnitureMeasurementPhotoResponseFloorMax).nullable(),
+  "freightElevator": zod.boolean(),
+  "notes": zod.string().max(attachFurnitureMeasurementPhotoResponseNotesMax),
+  "photos": zod.array(zod.string().regex(attachFurnitureMeasurementPhotoResponsePhotosItemRegExp)).max(attachFurnitureMeasurementPhotoResponsePhotosMax)
+})
+
+
+/**
+ * @summary Read an attached private measurement photo
+ */
+
+export const getFurnitureMeasurementPhotoPathPhotoIdRegExp = new RegExp('^[a-f0-9-]{36}$');
+
+
+export const GetFurnitureMeasurementPhotoParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1),
+  "photoId": zod.coerce.string().regex(getFurnitureMeasurementPhotoPathPhotoIdRegExp)
+})
+
+export const GetFurnitureMeasurementPhotoResponse = zod.unknown()
+
+
+/**
+ * @summary Read installation acceptance checklist
+ */
+
+
+
+export const GetFurnitureInstallationChecklistParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const GetFurnitureInstallationChecklistResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "checked": zod.boolean(),
+  "checkedAt": zod.coerce.date().nullable()
+}))
+})
+
+
+/**
+ * @summary Save installation acceptance checklist
+ */
+
+
+
+export const SaveFurnitureInstallationChecklistParams = zod.object({
+  "orderId": zod.coerce.number().int().min(1)
+})
+
+export const SaveFurnitureInstallationChecklistBody = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "checked": zod.boolean(),
+  "checkedAt": zod.coerce.date().nullable()
+}))
+})
+
+export const SaveFurnitureInstallationChecklistResponse = zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string(),
+  "label": zod.string(),
+  "checked": zod.boolean(),
+  "checkedAt": zod.coerce.date().nullable()
+}))
 })
 
 

@@ -8,6 +8,7 @@
 import type { FurnitureClaim } from './furnitureClaim';
 import type { FurnitureLaborLine } from './furnitureLaborLine';
 import type { FurnitureMeasurement } from './furnitureMeasurement';
+import type { FurnitureNotificationStatus } from './furnitureNotificationStatus';
 import type { FurnitureOrderConfiguration } from './furnitureOrderConfiguration';
 import type { FurnitureOrderItem } from './furnitureOrderItem';
 import type { FurnitureOrderKind } from './furnitureOrderKind';
@@ -46,4 +47,11 @@ export interface FurnitureOrder {
   labor: FurnitureLaborLine[];
   createdAt: Date;
   updatedAt: Date;
+  /**
+     * @minLength 32
+     * @maxLength 128
+     * @nullable
+     */
+  trackingToken?: string | null;
+  notificationStatus?: FurnitureNotificationStatus;
 }

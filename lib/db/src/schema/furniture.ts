@@ -27,6 +27,7 @@ export type FurnitureProductCategory =
   | "chairs";
 
 export type FurnitureOrderKind = "custom" | "store";
+export type FurnitureStaffRole = "owner" | "manager" | "technologist";
 export type FurnitureOrderStatus =
   | "new"
   | "measure"
@@ -52,6 +53,7 @@ export type FurnitureOrderPart = {
   edgeMm: 0 | 0.4 | 2;
   grainDirection: "horizontal" | "vertical" | "none";
   canRotate: boolean;
+  materialId?: number;
 };
 
 export type FurnitureMeasurement = {
@@ -63,6 +65,18 @@ export type FurnitureMeasurement = {
   floor: number | null;
   freightElevator: boolean;
   notes: string;
+  photos: string[];
+};
+
+export type FurnitureInstallationChecklistItem = {
+  id: string;
+  label: string;
+  checked: boolean;
+  checkedAt: string | null;
+};
+
+export type FurnitureInstallationChecklist = {
+  items: FurnitureInstallationChecklistItem[];
 };
 
 export type FurnitureClaim = {
@@ -185,6 +199,9 @@ export const furnitureOrdersTable = pgTable(
     leadSource: text("lead_source").notNull().default("Сайт"),
     technicianComment: text("technician_comment").notNull().default("Демонстрационный заказ"),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    trackingTokenHash: text("tracking_token_hash").unique(),
+    consentAcceptedAt: timestamp("consent_accepted_at", { withTimezone: true }),
+    privacyPolicyVersion: text("privacy_policy_version"),
     measurement: jsonb("measurement").$type<FurnitureMeasurement>().notNull().default({
       corners90: false,
       wallMaterial: "",
@@ -194,7 +211,12 @@ export const furnitureOrdersTable = pgTable(
       floor: null,
       freightElevator: false,
       notes: "",
+      photos: [],
     }),
+    installationChecklist: jsonb("installation_checklist")
+      .$type<FurnitureInstallationChecklist>()
+      .notNull()
+      .default({ items: [] }),
     parts: jsonb("parts").$type<FurnitureOrderPart[]>().notNull().default([]),
     claims: jsonb("claims").$type<FurnitureClaim[]>().notNull().default([]),
     labor: jsonb("labor").$type<FurnitureLaborLine[]>().notNull().default([]),
@@ -246,6 +268,26 @@ export const furnitureMaterialReservationsTable = pgTable(
   }),
 );
 
+export const furnitureOffcutsTable = pgTable(
+  "furniture_offcuts",
+  {
+    id: serial("id").primaryKey(),
+    materialId: integer("material_id")
+      .notNull()
+      .references(() => furnitureMaterialsTable.id, { onDelete: "cascade" }),
+    widthMm: integer("width_mm").notNull(),
+    heightMm: integer("height_mm").notNull(),
+    state: text("state").$type<"available" | "reserved" | "consumed">().notNull().default("available"),
+    reservedOrderId: integer("reserved_order_id").references(() => furnitureOrdersTable.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+  (table) => ({
+    materialStateIdx: index("furniture_offcuts_material_state_idx").on(table.materialId, table.state),
+    reservedOrderIdx: index("furniture_offcuts_reserved_order_idx").on(table.reservedOrderId),
+  }),
+);
+
 export const furnitureLaborRatesTable = pgTable("furniture_labor_rates", {
   stage: text("stage")
     .$type<FurnitureLaborLine["stage"]>()
@@ -285,6 +327,46 @@ export const furnitureSupplierRequestsTable = pgTable(
       table.state,
       table.createdAt,
     ),
+  }),
+);
+
+export const furnitureAuditLogTable = pgTable(
+  "furniture_audit_log",
+  {
+    id: serial("id").primaryKey(),
+    actorClerkId: text("actor_clerk_id").notNull(),
+    actorRole: text("actor_role").$type<FurnitureStaffRole>().notNull(),
+    action: text("action").notNull(),
+    resource: text("resource").notNull(),
+    resourceId: text("resource_id"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => ({
+    createdAtIdx: index("furniture_audit_log_created_at_idx").on(table.createdAt),
+    actorIdx: index("furniture_audit_log_actor_idx").on(table.actorClerkId),
+  }),
+);
+
+export const furniturePublicRequestLimitsTable = pgTable(
+  "furniture_public_request_limits",
+  {
+    id: serial("id").primaryKey(),
+    ipHash: text("ip_hash").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => ({
+    ipWindowUnique: uniqueIndex("furniture_public_request_limits_ip_window_uidx").on(
+      table.ipHash,
+      table.windowStart,
+    ),
+    windowIdx: index("furniture_public_request_limits_window_idx").on(table.windowStart),
   }),
 );
 

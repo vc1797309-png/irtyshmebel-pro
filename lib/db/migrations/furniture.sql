@@ -63,7 +63,8 @@ CREATE TABLE IF NOT EXISTS furniture_orders (
   planned_install_date date,
   prepayment_amount integer NOT NULL DEFAULT 0,
   technician_comment text NOT NULL DEFAULT 'Демонстрационный заказ',
-  measurement jsonb NOT NULL DEFAULT '{"corners90":false,"wallMaterial":"","gasRiser":false,"waterOutlets":false,"ventilation":false,"floor":null,"freightElevator":false,"notes":""}'::jsonb,
+  measurement jsonb NOT NULL DEFAULT '{"corners90":false,"wallMaterial":"","gasRiser":false,"waterOutlets":false,"ventilation":false,"floor":null,"freightElevator":false,"notes":"","photos":[]}'::jsonb,
+  installation_checklist jsonb NOT NULL DEFAULT '{"items":[]}'::jsonb,
   parts jsonb NOT NULL DEFAULT '[]'::jsonb,
   claims jsonb NOT NULL DEFAULT '[]'::jsonb,
   labor jsonb NOT NULL DEFAULT '[]'::jsonb,
@@ -82,10 +83,23 @@ ALTER TABLE furniture_orders
   ADD COLUMN IF NOT EXISTS lead_source text NOT NULL DEFAULT 'Сайт',
   ADD COLUMN IF NOT EXISTS technician_comment text NOT NULL DEFAULT 'Демонстрационный заказ',
   ADD COLUMN IF NOT EXISTS completed_at timestamptz,
-  ADD COLUMN IF NOT EXISTS measurement jsonb NOT NULL DEFAULT '{"corners90":false,"wallMaterial":"","gasRiser":false,"waterOutlets":false,"ventilation":false,"floor":null,"freightElevator":false,"notes":""}'::jsonb,
+  ADD COLUMN IF NOT EXISTS measurement jsonb NOT NULL DEFAULT '{"corners90":false,"wallMaterial":"","gasRiser":false,"waterOutlets":false,"ventilation":false,"floor":null,"freightElevator":false,"notes":"","photos":[]}'::jsonb,
+  ADD COLUMN IF NOT EXISTS installation_checklist jsonb NOT NULL DEFAULT '{"items":[]}'::jsonb,
   ADD COLUMN IF NOT EXISTS parts jsonb NOT NULL DEFAULT '[]'::jsonb,
   ADD COLUMN IF NOT EXISTS claims jsonb NOT NULL DEFAULT '[]'::jsonb,
   ADD COLUMN IF NOT EXISTS labor jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+UPDATE furniture_orders
+SET measurement = measurement || '{"photos":[]}'::jsonb
+WHERE NOT (measurement ? 'photos');
+
+ALTER TABLE furniture_orders
+  ADD COLUMN IF NOT EXISTS tracking_token_hash text,
+  ADD COLUMN IF NOT EXISTS consent_accepted_at timestamptz,
+  ADD COLUMN IF NOT EXISTS privacy_policy_version text;
+CREATE UNIQUE INDEX IF NOT EXISTS furniture_orders_tracking_token_hash_uidx
+  ON furniture_orders (tracking_token_hash)
+  WHERE tracking_token_hash IS NOT NULL;
 
 UPDATE furniture_orders
 SET lead_source = 'Яндекс.Директ'
@@ -110,6 +124,21 @@ CREATE TABLE IF NOT EXISTS furniture_material_reservations (
 );
 CREATE INDEX IF NOT EXISTS furniture_material_reservations_material_state_idx
   ON furniture_material_reservations (material_id, state);
+
+CREATE TABLE IF NOT EXISTS furniture_offcuts (
+  id serial PRIMARY KEY,
+  material_id integer NOT NULL REFERENCES furniture_materials(id) ON DELETE CASCADE,
+  width_mm integer NOT NULL CHECK (width_mm > 0),
+  height_mm integer NOT NULL CHECK (height_mm > 0),
+  state text NOT NULL DEFAULT 'available' CHECK (state IN ('available', 'reserved', 'consumed')),
+  reserved_order_id integer REFERENCES furniture_orders(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS furniture_offcuts_material_state_idx
+  ON furniture_offcuts (material_id, state);
+CREATE INDEX IF NOT EXISTS furniture_offcuts_reserved_order_idx
+  ON furniture_offcuts (reserved_order_id);
 
 CREATE TABLE IF NOT EXISTS furniture_labor_rates (
   stage text PRIMARY KEY,
@@ -136,6 +165,31 @@ CREATE TABLE IF NOT EXISTS furniture_supplier_requests (
 );
 CREATE INDEX IF NOT EXISTS furniture_supplier_requests_state_created_idx
   ON furniture_supplier_requests (state, created_at);
+
+CREATE TABLE IF NOT EXISTS furniture_audit_log (
+  id serial PRIMARY KEY,
+  actor_clerk_id text NOT NULL,
+  actor_role text NOT NULL,
+  action text NOT NULL,
+  resource text NOT NULL,
+  resource_id text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS furniture_audit_log_created_at_idx
+  ON furniture_audit_log (created_at);
+CREATE INDEX IF NOT EXISTS furniture_audit_log_actor_idx
+  ON furniture_audit_log (actor_clerk_id);
+
+CREATE TABLE IF NOT EXISTS furniture_public_request_limits (
+  id serial PRIMARY KEY,
+  ip_hash text NOT NULL,
+  window_start timestamptz NOT NULL,
+  count integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT furniture_public_request_limits_ip_window_unique UNIQUE (ip_hash, window_start)
+);
+CREATE INDEX IF NOT EXISTS furniture_public_request_limits_window_idx
+  ON furniture_public_request_limits (window_start);
 
 CREATE TABLE IF NOT EXISTS furniture_demo_seed_versions (
   version text PRIMARY KEY,

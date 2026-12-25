@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import {
   and,
   asc,
@@ -6,12 +6,16 @@ import {
   eq,
   ilike,
   inArray,
+  lt,
   or,
   sql,
 } from "drizzle-orm";
+import { getAuth } from "@clerk/express";
 import {
   CreateFurnitureOrderBody,
   CreateFurnitureOrderResponse,
+  GetFurnitureAuthSessionResponse,
+  GetFurnitureAuditLogResponse,
   GetFurnitureDashboardResponse,
   GetFurnitureMaterialsQueryParams,
   GetFurnitureMaterialsResponse,
@@ -36,18 +40,151 @@ import {
   furnitureLaborRatesTable,
   furnitureMaterialsTable,
   furnitureMaterialReservationsTable,
+  furnitureOffcutsTable,
   furnitureOrdersTable,
   furnitureProductsTable,
   furnitureProjectsTable,
   furnitureDemoSeedVersionsTable,
+  furnitureAuditLogTable,
   type FurnitureMaterial,
   type FurnitureOrder,
   type FurnitureProductionStage,
   type FurnitureOrderStatus,
+  furniturePublicRequestLimitsTable,
 } from "@workspace/db";
 import { Router, type IRouter } from "express";
+import { auditFurnitureMutation } from "../middlewares/furnitureAudit";
+import {
+  getFurnitureStaffActor,
+  type FurnitureStaffActor,
+  requireFurnitureRoles,
+} from "../middlewares/furnitureAuth";
+import {
+  calculateFurnitureOrderTotal,
+  FurniturePricingError,
+} from "../lib/furniturePricing";
+import { planMaterialReservations } from "../lib/material-reservations";
+import { sendFurnitureTelegramNotification } from "../lib/furnitureNotifications";
 
 const router: IRouter = Router();
+
+async function allowPublicOrderRequest(ip: string): Promise<boolean> {
+  const now = new Date();
+  const windowStart = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000);
+  const hmacKey =
+    process.env.FURNITURE_RATE_LIMIT_SECRET ??
+    process.env.CLERK_SECRET_KEY ??
+    "furniture-demo-rate-limit-v1";
+  const ipHash = createHmac("sha256", hmacKey).update(ip).digest("hex");
+
+  await db
+    .delete(furniturePublicRequestLimitsTable)
+    .where(
+      lt(
+        furniturePublicRequestLimitsTable.windowStart,
+        new Date(now.getTime() - 48 * 3_600_000),
+      ),
+    );
+  const [limit] = await db
+    .insert(furniturePublicRequestLimitsTable)
+    .values({ ipHash, windowStart, count: 1, updatedAt: now })
+    .onConflictDoUpdate({
+      target: [
+        furniturePublicRequestLimitsTable.ipHash,
+        furniturePublicRequestLimitsTable.windowStart,
+      ],
+      set: {
+        count: sql`${furniturePublicRequestLimitsTable.count} + 1`,
+        updatedAt: now,
+      },
+    })
+    .returning({ count: furniturePublicRequestLimitsTable.count });
+  return (limit?.count ?? 0) <= 5;
+}
+
+async function verifyFurnitureCaptcha(
+  token: string | undefined,
+  ip: string,
+): Promise<"ok" | "invalid" | "unavailable"> {
+  const secret = process.env.YANDEX_SMARTCAPTCHA_SERVER_KEY;
+  if (!secret) return "ok";
+  if (!token) return "invalid";
+
+  try {
+    const response = await fetch("https://smartcaptcha.yandexcloud.net/validate", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ secret, token, ip }),
+      signal: AbortSignal.timeout(3_000),
+    });
+    if (!response.ok) return "unavailable";
+    const result = (await response.json()) as { status?: string };
+    return result.status === "ok" ? "ok" : "invalid";
+  } catch {
+    return "unavailable";
+  }
+}
+
+router.get("/furniture/auth/session", async (req, res): Promise<void> => {
+  const isPublicDemo = process.env.FURNITURE_PUBLIC_DEMO === "true";
+  if (isPublicDemo) {
+    res.json(
+      GetFurnitureAuthSessionResponse.parse({
+        publicDemo: true,
+        authenticated: false,
+        role: null,
+      }),
+    );
+    return;
+  }
+
+  const { userId } = getAuth(req);
+  if (!userId) {
+    res.json(
+      GetFurnitureAuthSessionResponse.parse({
+        publicDemo: false,
+        authenticated: false,
+        role: null,
+      }),
+    );
+    return;
+  }
+  try {
+    const actor = await getFurnitureStaffActor(userId);
+    res.json(
+      GetFurnitureAuthSessionResponse.parse({
+        publicDemo: false,
+        authenticated: true,
+        role: actor?.role ?? null,
+      }),
+    );
+  } catch (error) {
+    req.log.error({ err: error }, "Could not read furniture session");
+    res.status(503).json({ error: "Не удалось проверить сеанс сотрудника." });
+  }
+});
+
+router.get(
+  "/furniture/audit-log",
+  requireFurnitureRoles("owner"),
+  async (_req, res): Promise<void> => {
+    await ensureFurnitureSeeds();
+    const rows = await db
+      .select({
+        id: furnitureAuditLogTable.id,
+        actorId: furnitureAuditLogTable.actorClerkId,
+        actorRole: furnitureAuditLogTable.actorRole,
+        action: furnitureAuditLogTable.action,
+        resource: furnitureAuditLogTable.resource,
+        resourceId: furnitureAuditLogTable.resourceId,
+        createdAt: furnitureAuditLogTable.createdAt,
+      })
+      .from(furnitureAuditLogTable)
+      .orderBy(desc(furnitureAuditLogTable.createdAt))
+      .limit(200);
+    res.json(GetFurnitureAuditLogResponse.parse(rows));
+  },
+);
 
 const seedMaterials = [
   {
@@ -569,6 +706,25 @@ export async function ensureFurnitureSeeds(): Promise<void> {
       }
     }
   });
+  const [offcutSeed] = await db
+    .insert(furnitureDemoSeedVersionsTable)
+    .values({ version: "furniture-offcuts-demo-v1" })
+    .onConflictDoNothing()
+    .returning({ version: furnitureDemoSeedVersionsTable.version });
+  if (offcutSeed) {
+    const [board] = await db
+      .select({ id: furnitureMaterialsTable.id })
+      .from(furnitureMaterialsTable)
+      .where(eq(furnitureMaterialsTable.name, "ЛДСП Дуб Канзас"))
+      .limit(1);
+    if (board) {
+      await db.insert(furnitureOffcutsTable).values([
+        { materialId: board.id, widthMm: 620, heightMm: 460 },
+        { materialId: board.id, widthMm: 420, heightMm: 360 },
+        { materialId: board.id, widthMm: 310, heightMm: 240 },
+      ]);
+    }
+  }
   await Promise.all([
     ...seedProducts.map(({ name, imageUrl }) =>
       db.update(furnitureProductsTable).set({ imageUrl }).where(eq(furnitureProductsTable.name, name)),
@@ -647,31 +803,39 @@ export async function updateFurnitureOrderStage(
             .where(inArray(furnitureMaterialsTable.id, materialIds))
             .for("update")
         : [];
-      for (const material of materials) {
-        const reservations = await tx
-          .select()
-          .from(furnitureMaterialReservationsTable)
-          .where(and(
-            eq(furnitureMaterialReservationsTable.materialId, material.id),
+      const reservations = materialIds.length
+        ? await tx.select().from(furnitureMaterialReservationsTable).where(and(
+            inArray(furnitureMaterialReservationsTable.materialId, materialIds),
             eq(furnitureMaterialReservationsTable.state, "reserved"),
-          ));
-        const alreadyReserved = reservations
-          .filter((row) => row.orderId !== current.id)
-          .reduce((sum, row) => sum + row.quantity, 0);
-        const needed = quantityForMaterial(current, material);
-        const available = Math.max(0, material.stock - alreadyReserved);
-        if (available + 0.0001 < needed) {
-          throw new StockShortageError(material.name, needed, Number(available.toFixed(2)));
-        }
+          ))
+        : [];
+      const reservationPlan = planMaterialReservations(
+        current.id,
+        materials,
+        reservations,
+        materials.map((material) => ({
+          materialId: material.id,
+          quantity: quantityForMaterial(current, material),
+        })),
+      );
+      if (reservationPlan.shortages.length) {
+        const shortage = reservationPlan.shortages[0]!;
+        throw new StockShortageError(
+          shortage.materialName,
+          shortage.requested,
+          shortage.available,
+        );
+      }
+      for (const reservation of reservationPlan.reservations) {
         await tx
           .insert(furnitureMaterialReservationsTable)
-          .values({ orderId: current.id, materialId: material.id, quantity: needed, state: "reserved" })
+          .values({ ...reservation, state: "reserved" })
           .onConflictDoUpdate({
             target: [
               furnitureMaterialReservationsTable.orderId,
               furnitureMaterialReservationsTable.materialId,
             ],
-            set: { quantity: needed, state: "reserved", updatedAt: new Date() },
+            set: { quantity: reservation.quantity, state: "reserved", updatedAt: new Date() },
           });
       }
     }
@@ -691,9 +855,16 @@ export async function updateFurnitureOrderStage(
           .where(eq(furnitureMaterialsTable.id, reservation.materialId))
           .for("update");
         if (material) {
+          if (material.stock + 0.0001 < reservation.quantity) {
+            throw new StockShortageError(
+              material.name,
+              reservation.quantity,
+              Number(material.stock.toFixed(2)),
+            );
+          }
           await tx
             .update(furnitureMaterialsTable)
-            .set({ stock: Math.max(0, material.stock - reservation.quantity) })
+            .set({ stock: Number((material.stock - reservation.quantity).toFixed(2)) })
             .where(eq(furnitureMaterialsTable.id, material.id));
         }
         await tx
@@ -701,6 +872,13 @@ export async function updateFurnitureOrderStage(
           .set({ state: "consumed", updatedAt: new Date() })
           .where(eq(furnitureMaterialReservationsTable.id, reservation.id));
       }
+      await tx
+        .update(furnitureOffcutsTable)
+        .set({ state: "consumed", reservedOrderId: null, updatedAt: new Date() })
+        .where(and(
+          eq(furnitureOffcutsTable.reservedOrderId, current.id),
+          eq(furnitureOffcutsTable.state, "reserved"),
+        ));
     }
 
     if (status === "cancelled" || (current.status === "workshop" && ["new", "measure"].includes(status))) {
@@ -710,6 +888,13 @@ export async function updateFurnitureOrderStage(
         .where(and(
           eq(furnitureMaterialReservationsTable.orderId, current.id),
           eq(furnitureMaterialReservationsTable.state, "reserved"),
+        ));
+      await tx
+        .update(furnitureOffcutsTable)
+        .set({ state: "available", reservedOrderId: null, updatedAt: new Date() })
+        .where(and(
+          eq(furnitureOffcutsTable.reservedOrderId, current.id),
+          eq(furnitureOffcutsTable.state, "reserved"),
         ));
     }
 
@@ -733,13 +918,32 @@ export async function updateFurnitureOrderStage(
 
 function serializeOrder(
   order: FurnitureOrder,
-): Omit<FurnitureOrder, "createdAt" | "updatedAt" | "completedAt"> & {
+  includeLabor = true,
+): Omit<
+  FurnitureOrder,
+  | "createdAt"
+  | "updatedAt"
+  | "completedAt"
+  | "trackingTokenHash"
+  | "consentAcceptedAt"
+  | "privacyPolicyVersion"
+> & {
   createdAt: string;
   updatedAt: string;
   completedAt: string | null;
 } {
+  const {
+    trackingTokenHash,
+    consentAcceptedAt,
+    privacyPolicyVersion,
+    ...publicFields
+  } = order;
+  void trackingTokenHash;
+  void consentAcceptedAt;
+  void privacyPolicyVersion;
   return {
-    ...order,
+    ...publicFields,
+    labor: includeLabor ? order.labor : [],
     createdAt: order.createdAt.toISOString(),
     updatedAt: order.updatedAt.toISOString(),
     completedAt: order.completedAt?.toISOString() ?? null,
@@ -782,10 +986,35 @@ router.get("/furniture/materials", async (req, res): Promise<void> => {
         .from(furnitureMaterialsTable)
         .orderBy(asc(furnitureMaterialsTable.id));
 
-  res.json(GetFurnitureMaterialsResponse.parse(await Promise.all(rows.map(serializeMaterial))));
+  const serialized = await Promise.all(rows.map(serializeMaterial));
+  let canSeeInventory = process.env.FURNITURE_PUBLIC_DEMO === "true";
+  if (!canSeeInventory) {
+    const { userId } = getAuth(req);
+    if (userId) {
+      const actor = await getFurnitureStaffActor(userId);
+      canSeeInventory = actor !== null;
+    }
+  }
+  res.json(
+    GetFurnitureMaterialsResponse.parse(
+      canSeeInventory
+        ? serialized
+        : serialized.map((material) => ({
+            ...material,
+            stock: 0,
+            reservedStock: 0,
+            freeStock: 0,
+            minimumStock: 0,
+          })),
+    ),
+  );
 });
 
-router.patch("/furniture/materials/:materialId", async (req, res): Promise<void> => {
+router.patch(
+  "/furniture/materials/:materialId",
+  requireFurnitureRoles("owner"),
+  auditFurnitureMutation,
+  async (req, res): Promise<void> => {
   await ensureFurnitureSeeds();
   const params = UpdateFurnitureMaterialParams.safeParse(req.params);
   const body = UpdateFurnitureMaterialBody.safeParse(req.body);
@@ -798,18 +1027,38 @@ router.patch("/furniture/materials/:materialId", async (req, res): Promise<void>
     return;
   }
 
-  const [updated] = await db
-    .update(furnitureMaterialsTable)
-    .set(body.data)
-    .where(eq(furnitureMaterialsTable.id, params.data.materialId))
-    .returning();
+   const result = await db.transaction(async (tx) => {
+     const [current] = await tx.select().from(furnitureMaterialsTable)
+       .where(eq(furnitureMaterialsTable.id, params.data.materialId)).for("update");
+     if (!current) return { missing: true as const };
+     if (body.data.stock !== undefined) {
+       const reservations = await tx.select().from(furnitureMaterialReservationsTable)
+         .where(and(
+           eq(furnitureMaterialReservationsTable.materialId, current.id),
+           eq(furnitureMaterialReservationsTable.state, "reserved"),
+         ));
+       const reserved = reservations.reduce((sum, reservation) => sum + reservation.quantity, 0);
+       if (body.data.stock + 0.0001 < reserved) return { reserved: Number(reserved.toFixed(2)) };
+     }
+     const [updated] = await tx.update(furnitureMaterialsTable)
+       .set(body.data)
+       .where(eq(furnitureMaterialsTable.id, current.id))
+       .returning();
+     return updated ?? { missing: true as const };
+   });
+   if ("reserved" in result) {
+     res.status(409).json({ error: `Свободный остаток нельзя уменьшить ниже резерва (${result.reserved}).` });
+     return;
+   }
+   const updated = "missing" in result ? null : result;
   if (!updated) {
     res.status(404).json({ error: "Материал не найден." });
     return;
   }
 
   res.json(UpdateFurnitureMaterialResponse.parse(await serializeMaterial(updated)));
-});
+  },
+);
 
 router.get("/furniture/products", async (req, res): Promise<void> => {
   await ensureFurnitureSeeds();
@@ -838,7 +1087,21 @@ router.get("/furniture/products", async (req, res): Promise<void> => {
     .from(furnitureProductsTable)
     .where(filters.length ? and(...filters) : undefined)
     .orderBy(asc(furnitureProductsTable.id));
-  res.json(GetFurnitureProductsResponse.parse(rows));
+  let canSeeInventory = process.env.FURNITURE_PUBLIC_DEMO === "true";
+  if (!canSeeInventory) {
+    const { userId } = getAuth(req);
+    if (userId) canSeeInventory = (await getFurnitureStaffActor(userId)) !== null;
+  }
+  res.json(
+    GetFurnitureProductsResponse.parse(
+      canSeeInventory
+        ? rows
+        : rows.map((product) => ({
+            ...product,
+            stock: product.stock > 0 ? 1 : 0,
+          })),
+    ),
+  );
 });
 
 router.get("/furniture/projects", async (_req, res): Promise<void> => {
@@ -850,7 +1113,10 @@ router.get("/furniture/projects", async (_req, res): Promise<void> => {
   res.json(GetFurnitureProjectsResponse.parse(rows));
 });
 
-router.get("/furniture/orders", async (req, res): Promise<void> => {
+router.get(
+  "/furniture/orders",
+  requireFurnitureRoles("owner", "manager", "technologist"),
+  async (req, res): Promise<void> => {
   await ensureFurnitureSeeds();
   const parsed = GetFurnitureOrdersQueryParams.safeParse(req.query);
   if (!parsed.success) {
@@ -867,8 +1133,14 @@ router.get("/furniture/orders", async (req, res): Promise<void> => {
         : undefined,
     )
     .orderBy(desc(furnitureOrdersTable.createdAt));
-  res.json(GetFurnitureOrdersResponse.parse(rows.map(serializeOrder)));
-});
+  const actor = res.locals.furnitureStaff as FurnitureStaffActor;
+  res.json(
+    GetFurnitureOrdersResponse.parse(
+      rows.map((order) => serializeOrder(order, actor.role === "owner")),
+    ),
+  );
+  },
+);
 
 router.post("/furniture/orders", async (req, res): Promise<void> => {
   await ensureFurnitureSeeds();
@@ -878,6 +1150,10 @@ router.post("/furniture/orders", async (req, res): Promise<void> => {
     return;
   }
   const input = parsed.data;
+  if (input.companyWebsite?.trim()) {
+    res.status(400).json({ error: "Не удалось проверить заявку." });
+    return;
+  }
   if (!input.consent) {
     res.status(400).json({
       error: "Подтвердите согласие на обработку контактных данных.",
@@ -885,64 +1161,69 @@ router.post("/furniture/orders", async (req, res): Promise<void> => {
     return;
   }
 
-  let orderItems = input.items;
-  let totalPrice = input.totalPrice;
-  if (input.kind === "store") {
-    if (input.items.length === 0) {
-      res.status(400).json({ error: "Добавьте товары в корзину." });
-      return;
-    }
-    const ids = [...new Set(input.items.map((item) => item.productId))];
-    const products = await db
+  if (!(await allowPublicOrderRequest(req.ip || "unknown"))) {
+    res.status(429).json({
+      error: "Достигнут лимит заявок. Попробуйте позже.",
+    });
+    return;
+  }
+
+  const captcha = await verifyFurnitureCaptcha(input.captchaToken, req.ip || "unknown");
+  if (captcha === "invalid") {
+    res.status(400).json({ error: "Подтвердите, что вы не робот." });
+    return;
+  }
+  if (captcha === "unavailable") {
+    res.status(503).json({ error: "Проверка заявки временно недоступна." });
+    return;
+  }
+  let selectedMaterials: FurnitureMaterial[] = [];
+  if (input.configuration.materialIds.length) {
+    selectedMaterials = await db
       .select()
-      .from(furnitureProductsTable)
-      .where(inArray(furnitureProductsTable.id, ids));
-    if (products.length !== ids.length) {
-      res.status(400).json({ error: "Один из товаров больше не доступен." });
-      return;
-    }
-    const byId = new Map(products.map((product) => [product.id, product]));
-    const normalizedItems = [];
-    for (const item of input.items) {
-      const product = byId.get(item.productId);
-      if (!product || item.quantity > product.stock) {
-        res.status(400).json({ error: "Недостаточно товара на складе." });
-        return;
-      }
-      normalizedItems.push({
-        productId: product.id,
-        name: product.name,
-        quantity: item.quantity,
-        unitPrice: product.price,
-      });
-    }
-    orderItems = normalizedItems;
-    const subtotal = normalizedItems.reduce(
-      (sum, item) => sum + item.quantity * item.unitPrice,
-      0,
-    );
-    // The submitted total includes Omsk delivery and assembly options. This is
-    // only a demo quote, so reject totals below the catalog subtotal and cap
-    // extras rather than treating this value as a payment amount.
-    if (input.totalPrice < subtotal || input.totalPrice > subtotal + 100_000) {
-      res.status(400).json({ error: "Проверьте итоговую сумму заказа." });
-      return;
-    }
-    totalPrice = input.totalPrice;
-  } else if (input.configuration.materialIds.length > 0) {
-    const selectedMaterials = await db
-      .select({ id: furnitureMaterialsTable.id, available: furnitureMaterialsTable.available })
       .from(furnitureMaterialsTable)
       .where(inArray(furnitureMaterialsTable.id, input.configuration.materialIds));
     if (
-      selectedMaterials.length !== new Set(input.configuration.materialIds).size ||
+      selectedMaterials.length !== input.configuration.materialIds.length ||
       selectedMaterials.some((material) => !material.available)
     ) {
       res.status(400).json({ error: "Один из выбранных материалов недоступен." });
       return;
     }
   }
+  let products: Array<{ id: number; price: number; stock: number; name: string }> = [];
+  if (input.kind === "store") {
+    const ids = [...new Set(input.items.map((item) => item.productId))];
+    products = await db
+      .select({
+        id: furnitureProductsTable.id,
+        name: furnitureProductsTable.name,
+        price: furnitureProductsTable.price,
+        stock: furnitureProductsTable.stock,
+      })
+      .from(furnitureProductsTable)
+      .where(inArray(furnitureProductsTable.id, ids));
+  }
 
+  let calculated;
+  try {
+    calculated = calculateFurnitureOrderTotal(
+      input,
+      selectedMaterials,
+      products,
+    );
+  } catch (error) {
+    if (error instanceof FurniturePricingError) {
+      res.status(400).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+
+  const trackingToken = randomBytes(32).toString("base64url");
+  const trackingTokenHash = createHash("sha256")
+    .update(trackingToken)
+    .digest("hex");
   const [created] = await db
     .insert(furnitureOrdersTable)
     .values({
@@ -954,26 +1235,47 @@ router.post("/furniture/orders", async (req, res): Promise<void> => {
       address: input.address?.trim() || null,
       productName: input.productName.trim(),
       summary: input.summary.trim(),
-      totalPrice,
+      totalPrice: calculated.totalPrice,
       leadSource:
         input.leadSource ??
         (input.kind === "custom" ? "Сайт" : "Интернет-магазин"),
       status: "new",
       configuration: input.configuration,
-      items: orderItems,
+      items: calculated.items,
       note: "Новая заявка с сайта",
+      trackingTokenHash,
+      consentAcceptedAt: new Date(),
+      privacyPolicyVersion:
+        process.env.FURNITURE_PRIVACY_POLICY_VERSION ?? "demo-v1",
     })
     .returning();
   if (!created) {
     res.status(500).json({ error: "Не удалось сохранить заказ." });
     return;
   }
+  const notificationStatus = await sendFurnitureTelegramNotification({
+    orderNumber: created.orderNumber,
+    productName: created.productName,
+    totalPrice: created.totalPrice,
+  });
+  if (notificationStatus === "failed") {
+    req.log.warn({ orderNumber: created.orderNumber }, "Furniture Telegram notification failed; order was saved");
+  }
   res
     .status(201)
-    .json(CreateFurnitureOrderResponse.parse(serializeOrder(created)));
+    .json(
+      CreateFurnitureOrderResponse.parse({
+        ...serializeOrder(created),
+        trackingToken,
+        notificationStatus,
+      }),
+    );
 });
 
-router.get("/furniture/orders/:orderId", async (req, res): Promise<void> => {
+router.get(
+  "/furniture/orders/:orderId",
+  requireFurnitureRoles("owner", "manager", "technologist"),
+  async (req, res): Promise<void> => {
   await ensureFurnitureSeeds();
   const params = GetFurnitureOrderParams.safeParse(req.params);
   if (!params.success) {
@@ -989,10 +1291,20 @@ router.get("/furniture/orders/:orderId", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Заказ не найден." });
     return;
   }
-  res.json(GetFurnitureOrderResponse.parse(serializeOrder(order)));
-});
+  const actor = res.locals.furnitureStaff as FurnitureStaffActor;
+  res.json(
+    GetFurnitureOrderResponse.parse(
+      serializeOrder(order, actor.role === "owner"),
+    ),
+  );
+  },
+);
 
-router.patch("/furniture/orders/:orderId", async (req, res): Promise<void> => {
+router.patch(
+  "/furniture/orders/:orderId",
+  requireFurnitureRoles("owner", "manager"),
+  auditFurnitureMutation,
+  async (req, res): Promise<void> => {
   await ensureFurnitureSeeds();
   const params = UpdateFurnitureOrderParams.safeParse(req.params);
   const body = UpdateFurnitureOrderBody.safeParse(req.body);
@@ -1002,6 +1314,15 @@ router.patch("/furniture/orders/:orderId", async (req, res): Promise<void> => {
   }
   if (!body.success) {
     res.status(400).json({ error: body.error.message });
+    return;
+  }
+  const [current] = await db
+    .select()
+    .from(furnitureOrdersTable)
+    .where(eq(furnitureOrdersTable.id, params.data.orderId))
+    .limit(1);
+  if (!current) {
+    res.status(404).json({ error: "Заказ не найден." });
     return;
   }
   let updated: FurnitureOrder | null;
@@ -1027,10 +1348,43 @@ router.patch("/furniture/orders/:orderId", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Заказ не найден." });
     return;
   }
-  res.json(UpdateFurnitureOrderResponse.parse(serializeOrder(updated)));
-});
+  const actor = res.locals.furnitureStaff as FurnitureStaffActor;
+  let notificationStatus: "disabled" | "sent" | "failed" | undefined;
+  if (current.status !== updated.status) {
+    const statusLabels: Record<FurnitureOrderStatus, string> = {
+      new: "Новая заявка",
+      measure: "Замер и проект",
+      workshop: "Производство",
+      assembly: "Сборка",
+      delivery: "Доставка и монтаж",
+      completed: "Завершён",
+      cancelled: "Отменён",
+    };
+    notificationStatus = await sendFurnitureTelegramNotification({
+      orderNumber: updated.orderNumber,
+      productName: updated.productName,
+      totalPrice: updated.totalPrice,
+      stageLabel: statusLabels[updated.status],
+    });
+    if (notificationStatus === "failed") {
+      req.log.warn({ orderNumber: updated.orderNumber }, "Furniture Telegram status notification failed");
+    }
+  }
+  res.json(
+    UpdateFurnitureOrderResponse.parse(
+      {
+        ...serializeOrder(updated, actor.role === "owner"),
+        ...(notificationStatus ? { notificationStatus } : {}),
+      },
+    ),
+  );
+  },
+);
 
-router.get("/furniture/dashboard", async (_req, res): Promise<void> => {
+router.get(
+  "/furniture/dashboard",
+  requireFurnitureRoles("owner"),
+  async (_req, res): Promise<void> => {
   await ensureFurnitureSeeds();
   const [orders, materials, reservations] = await Promise.all([
     db
@@ -1073,6 +1427,7 @@ router.get("/furniture/dashboard", async (_req, res): Promise<void> => {
       lowStockMaterials,
     }),
   );
-});
+  },
+);
 
 export default router;

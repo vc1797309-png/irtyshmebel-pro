@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { FurnitureNotificationStatus } from './furnitureNotificationStatus';
 import type { FurnitureProductionStage } from './furnitureProductionStage';
 
 export interface FurnitureProduction {
@@ -15,4 +16,5 @@ export interface FurnitureProduction {
   prepaymentAmount: number;
   balanceAmount: number;
   technicianComment: string;
+  notificationStatus?: FurnitureNotificationStatus;
 }

@@ -22,4 +22,9 @@ export interface FurnitureMeasurement {
   freightElevator: boolean;
   /** @maxLength 1000 */
   notes: string;
+  /**
+     * @maxItems 12
+     * @items.pattern ^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$
+     */
+  photos: string[];
 }

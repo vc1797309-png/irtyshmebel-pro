@@ -3319,7 +3319,7 @@ paths:
     get:
       operationId: getFurnitureOrders
       tags: [furniture]
-      summary: List orders for the demonstration CRM
+      summary: List orders for authorized workshop staff
       parameters:
         - name: status
           in: query
@@ -3338,7 +3338,7 @@ paths:
     post:
       operationId: createFurnitureOrder
       tags: [furniture]
-      summary: Save a configurator request or shop purchase
+      summary: Create a customer request using server-verified pricing
       requestBody:
         required: true
         content:
@@ -3354,6 +3354,18 @@ paths:
                 $ref: "#/components/schemas/FurnitureOrder"
         "400":
           description: Invalid order or missing personal-data consent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: Public request limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: Anti-bot verification is unavailable
           content:
             application/json:
               schema:
@@ -3439,6 +3451,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/FurnitureRuntime"
+  /furniture/auth/session:
+    get:
+      operationId: getFurnitureAuthSession
+      tags: [furniture]
+      summary: Read current workshop authentication and role status
+      responses:
+        "200":
+          description: Current user and access mode
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FurnitureAuthSession"
+  /furniture/audit-log:
+    get:
+      operationId: getFurnitureAuditLog
+      tags: [furniture]
+      summary: Read recent workshop changes for the owner
+      responses:
+        "200":
+          description: Recent staff changes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FurnitureAuditLogEntry"
   /furniture/track:
     get:
       operationId: trackFurnitureOrder
@@ -3447,8 +3485,12 @@ paths:
       parameters:
         - name: contractNumber
           in: query
-          required: true
+          required: false
           schema: { type: string, minLength: 6, maxLength: 40 }
+        - name: token
+          in: query
+          required: false
+          schema: { type: string, minLength: 32, maxLength: 128 }
       responses:
         "200":
           description: Customer-safe tracking details
@@ -3634,6 +3676,97 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FurnitureCutPlan" }
+  /furniture/orders/{orderId}/parts.csv:
+    get:
+      operationId: exportFurnitureOrderPartsCsv
+      tags: [furniture]
+      summary: Download a CSV parts specification
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: UTF-8 CSV file
+          content:
+            text/csv:
+              schema: { type: string }
+  /furniture/orders/{orderId}/labels:
+    get:
+      operationId: getFurnitureOrderPartLabels
+      tags: [furniture]
+      summary: Open printable part labels with Code 128 barcodes
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Printable HTML label sheet
+          content:
+            text/html:
+              schema: { type: string }
+  /furniture/orders/{orderId}/material-status:
+    get:
+      operationId: getFurnitureOrderMaterialStatus
+      tags: [furniture]
+      summary: Read material availability and reservation state for an order
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Material state per order requirement
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FurnitureOrderMaterialStatus" }
+  /furniture/purchase-list:
+    get:
+      operationId: getFurniturePurchaseList
+      tags: [furniture]
+      summary: List current material deficits across active orders
+      responses:
+        "200":
+          description: Draft purchase requirements; nothing is sent to suppliers
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FurniturePurchaseNeed" }
+  /furniture/offcuts:
+    get:
+      operationId: getFurnitureOffcuts
+      tags: [furniture]
+      summary: List workshop offcuts
+      responses:
+        "200":
+          description: Offcuts available, reserved or consumed
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FurnitureOffcut" }
+    post:
+      operationId: createFurnitureOffcut
+      tags: [furniture]
+      summary: Register a reusable offcut
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FurnitureOffcutInput" }
+      responses:
+        "201":
+          description: Registered offcut
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureOffcut" }
   /furniture/orders/{orderId}/measurement:
     get:
       operationId: getFurnitureMeasurement
@@ -3670,6 +3803,105 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/FurnitureMeasurement" }
+  /furniture/orders/{orderId}/measurement/photos/upload-url:
+    post:
+      operationId: requestFurnitureMeasurementPhotoUpload
+      tags: [furniture]
+      summary: Request a private upload URL for an order measurement photo
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadUrlRequest" }
+      responses:
+        "200":
+          description: Short-lived upload URL and private object path
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadUrlResponse" }
+  /furniture/orders/{orderId}/measurement/photos:
+    post:
+      operationId: attachFurnitureMeasurementPhoto
+      tags: [furniture]
+      summary: Attach an uploaded photo to an order measurement
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FurnitureMeasurementPhotoInput" }
+      responses:
+        "200":
+          description: Updated measurement with the attached photo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureMeasurement" }
+  /furniture/orders/{orderId}/measurement/photos/{photoId}:
+    get:
+      operationId: getFurnitureMeasurementPhoto
+      tags: [furniture]
+      summary: Read an attached private measurement photo
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+        - name: photoId
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9-]{36}$" }
+      responses:
+        "200":
+          description: Authenticated photo stream
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+  /furniture/orders/{orderId}/installation-checklist:
+    get:
+      operationId: getFurnitureInstallationChecklist
+      tags: [furniture]
+      summary: Read installation acceptance checklist
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Checklist visible to workshop staff
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureInstallationChecklist" }
+    put:
+      operationId: saveFurnitureInstallationChecklist
+      tags: [furniture]
+      summary: Save installation acceptance checklist
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FurnitureInstallationChecklist" }
+      responses:
+        "200":
+          description: Updated installation acceptance checklist
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FurnitureInstallationChecklist" }
   /furniture/orders/{orderId}/claims:
     post:
       operationId: createFurnitureClaim
@@ -5994,11 +6226,27 @@ components:
           items: { $ref: "#/components/schemas/FurnitureLaborLine" }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+        trackingToken: { type: ["string", "null"], minLength: 32, maxLength: 128 }
+        notificationStatus: { $ref: "#/components/schemas/FurnitureNotificationStatus" }
+    FurnitureNotificationStatus:
+      type: string
+      enum: [disabled, sent, failed]
+    FurniturePricingOptions:
+      type: object
+      required: [floor, hasElevator, assembly]
+      properties:
+        floor: { type: integer, minimum: 1, maximum: 100 }
+        hasElevator: { type: boolean }
+        assembly: { type: boolean }
+    FurnitureRequestType:
+      type: string
+      enum: [quote, samples]
     FurnitureOrderInput:
       type: object
-      required: [kind, customerName, phone, district, productName, summary, totalPrice, configuration, items, consent]
+      required: [kind, customerName, phone, district, productName, summary, configuration, items, pricingOptions, consent]
       properties:
         kind: { $ref: "#/components/schemas/FurnitureOrderKind" }
+        requestType: { $ref: "#/components/schemas/FurnitureRequestType" }
         customerName: { type: string, minLength: 2, maxLength: 120 }
         phone: { type: string, minLength: 10, maxLength: 32 }
         district: { type: string, minLength: 2, maxLength: 80 }
@@ -6006,13 +6254,15 @@ components:
         productName: { type: string, minLength: 2, maxLength: 160 }
         summary: { type: string, minLength: 2, maxLength: 2000 }
         leadSource: { type: string, enum: ["Яндекс.Директ", "2ГИС", "Сарафанное радио", "Авито", "Сайт"] }
-        totalPrice: { type: integer, minimum: 0 }
         configuration: { $ref: "#/components/schemas/FurnitureOrderConfiguration" }
+        pricingOptions: { $ref: "#/components/schemas/FurniturePricingOptions" }
         items:
           type: array
           maxItems: 50
           items: { $ref: "#/components/schemas/FurnitureOrderItem" }
         consent: { type: boolean }
+        companyWebsite: { type: string, maxLength: 200 }
+        captchaToken: { type: string, maxLength: 4096 }
     FurnitureOrderUpdate:
       type: object
       required: [status]
@@ -6036,6 +6286,30 @@ components:
         storageMode: { type: string, enum: [postgres, demo-memory] }
         persistent: { type: boolean }
         message: { type: string }
+    FurnitureStaffRole:
+      type: string
+      enum: [owner, manager, technologist]
+    FurnitureAuthSession:
+      type: object
+      required: [publicDemo, authenticated, role]
+      properties:
+        publicDemo: { type: boolean }
+        authenticated: { type: boolean }
+        role:
+          anyOf:
+            - $ref: "#/components/schemas/FurnitureStaffRole"
+            - type: "null"
+    FurnitureAuditLogEntry:
+      type: object
+      required: [id, actorId, actorRole, action, resource, resourceId, createdAt]
+      properties:
+        id: { type: integer }
+        actorId: { type: string }
+        actorRole: { $ref: "#/components/schemas/FurnitureStaffRole" }
+        action: { type: string }
+        resource: { type: string }
+        resourceId: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
     FurnitureOrderTracking:
       type: object
       required: [orderNumber, productName, summary, totalPrice, status, productionStage, plannedInstallDate, prepaymentAmount, balanceAmount, technicianComment, updatedAt]
@@ -6203,6 +6477,22 @@ components:
         prepaymentAmount: { type: integer }
         balanceAmount: { type: integer }
         technicianComment: { type: string }
+        notificationStatus: { $ref: "#/components/schemas/FurnitureNotificationStatus" }
+    FurnitureInstallationChecklistItem:
+      type: object
+      required: [id, label, checked, checkedAt]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        checked: { type: boolean }
+        checkedAt: { type: ["string", "null"], format: date-time }
+    FurnitureInstallationChecklist:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureInstallationChecklistItem" }
     FurnitureProductionUpdate:
       type: object
       minProperties: 1
@@ -6213,7 +6503,7 @@ components:
         technicianComment: { type: string, maxLength: 1000 }
     FurnitureMeasurement:
       type: object
-      required: [corners90, wallMaterial, gasRiser, waterOutlets, ventilation, floor, freightElevator, notes]
+      required: [corners90, wallMaterial, gasRiser, waterOutlets, ventilation, floor, freightElevator, notes, photos]
       properties:
         corners90: { type: boolean }
         wallMaterial: { type: string, enum: ["", concrete, brick, drywall, other] }
@@ -6223,9 +6513,20 @@ components:
         floor: { type: ["integer", "null"], minimum: 1, maximum: 100 }
         freightElevator: { type: boolean }
         notes: { type: string, maxLength: 1000 }
+        photos:
+          type: array
+          maxItems: 12
+          items: { type: string, pattern: "^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$" }
     FurnitureMeasurementInput:
       allOf:
         - $ref: "#/components/schemas/FurnitureMeasurement"
+    FurnitureMeasurementPhotoInput:
+      type: object
+      required: [objectPath]
+      properties:
+        objectPath:
+          type: string
+          pattern: "^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$"
     FurniturePart:
       type: object
       required: [id, name, widthMm, heightMm, quantity, edgeMm, grainDirection, canRotate]
@@ -6238,6 +6539,7 @@ components:
         edgeMm: { type: number, enum: [0, 0.4, 2] }
         grainDirection: { type: string, enum: [horizontal, vertical, none] }
         canRotate: { type: boolean }
+        materialId: { type: integer, minimum: 1 }
     FurniturePartsInput:
       type: object
       required: [parts]
@@ -6248,7 +6550,7 @@ components:
           items: { $ref: "#/components/schemas/FurniturePart" }
     FurnitureCutPlan:
       type: object
-      required: [sheetWidthMm, sheetHeightMm, sheetCount, partAreaMm2, wasteAreaMm2, utilizationPercent, placements]
+      required: [sheetWidthMm, sheetHeightMm, sheetCount, partAreaMm2, wasteAreaMm2, utilizationPercent, placements, offcutPlacements]
       properties:
         sheetWidthMm: { type: integer }
         sheetHeightMm: { type: integer }
@@ -6259,6 +6561,9 @@ components:
         placements:
           type: array
           items: { $ref: "#/components/schemas/FurniturePartPlacement" }
+        offcutPlacements:
+          type: array
+          items: { $ref: "#/components/schemas/FurnitureOffcutPlacement" }
     FurniturePartPlacement:
       type: object
       required: [partId, name, sheet, x, y, widthMm, heightMm, rotated]
@@ -6271,6 +6576,59 @@ components:
         widthMm: { type: integer }
         heightMm: { type: integer }
         rotated: { type: boolean }
+    FurnitureOffcut:
+      type: object
+      required: [id, materialId, materialName, widthMm, heightMm, state, reservedOrderId, createdAt]
+      properties:
+        id: { type: integer }
+        materialId: { type: integer }
+        materialName: { type: string }
+        widthMm: { type: integer }
+        heightMm: { type: integer }
+        state: { type: string, enum: [available, reserved, consumed] }
+        reservedOrderId: { type: ["integer", "null"] }
+        createdAt: { type: string, format: date-time }
+    FurnitureOffcutInput:
+      type: object
+      required: [materialId, widthMm, heightMm]
+      properties:
+        materialId: { type: integer, minimum: 1 }
+        widthMm: { type: integer, minimum: 1, maximum: 2800 }
+        heightMm: { type: integer, minimum: 1, maximum: 2070 }
+    FurnitureOffcutPlacement:
+      type: object
+      required: [offcutId, partId, name, widthMm, heightMm, rotated]
+      properties:
+        offcutId: { type: integer }
+        partId: { type: string }
+        name: { type: string }
+        widthMm: { type: integer }
+        heightMm: { type: integer }
+        rotated: { type: boolean }
+    FurnitureOrderMaterialStatus:
+      type: object
+      required: [materialId, materialName, category, quantity, unit, freeStock, state]
+      properties:
+        materialId: { type: integer }
+        materialName: { type: string }
+        category: { type: string }
+        quantity: { type: number }
+        unit: { type: string }
+        freeStock: { type: number }
+        state: { type: string, enum: [in_stock, reserved, to_purchase] }
+        shortage: { type: number }
+    FurniturePurchaseNeed:
+      type: object
+      required: [materialId, materialName, category, quantity, unit, orderNumbers]
+      properties:
+        materialId: { type: integer }
+        materialName: { type: string }
+        category: { type: string }
+        quantity: { type: number }
+        unit: { type: string }
+        orderNumbers:
+          type: array
+          items: { type: string }
     FurnitureClaim:
       type: object
       required: [id, partName, reason, status, createdAt]

@@ -2953,6 +2953,11 @@ export interface FurnitureMeasurement {
   freightElevator: boolean;
   /** @maxLength 1000 */
   notes: string;
+  /**
+     * @maxItems 12
+     * @items.pattern ^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$
+     */
+  photos: string[];
 }
 
 export type FurniturePartEdgeMm = typeof FurniturePartEdgeMm[keyof typeof FurniturePartEdgeMm];
@@ -2998,6 +3003,8 @@ export interface FurniturePart {
   edgeMm: FurniturePartEdgeMm;
   grainDirection: FurniturePartGrainDirection;
   canRotate: boolean;
+  /** @minimum 1 */
+  materialId?: number;
 }
 
 export type FurnitureClaimStatus = typeof FurnitureClaimStatus[keyof typeof FurnitureClaimStatus];
@@ -3032,6 +3039,15 @@ export interface FurnitureLaborLine {
   amount: number;
 }
 
+export type FurnitureNotificationStatus = typeof FurnitureNotificationStatus[keyof typeof FurnitureNotificationStatus];
+
+
+export const FurnitureNotificationStatus = {
+  disabled: 'disabled',
+  sent: 'sent',
+  failed: 'failed',
+} as const;
+
 export interface FurnitureOrder {
   id: number;
   orderNumber: string;
@@ -3063,7 +3079,32 @@ export interface FurnitureOrder {
   labor: FurnitureLaborLine[];
   createdAt: string;
   updatedAt: string;
+  /**
+     * @minLength 32
+     * @maxLength 128
+     * @nullable
+     */
+  trackingToken?: string | null;
+  notificationStatus?: FurnitureNotificationStatus;
 }
+
+export interface FurniturePricingOptions {
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  floor: number;
+  hasElevator: boolean;
+  assembly: boolean;
+}
+
+export type FurnitureRequestType = typeof FurnitureRequestType[keyof typeof FurnitureRequestType];
+
+
+export const FurnitureRequestType = {
+  quote: 'quote',
+  samples: 'samples',
+} as const;
 
 export type FurnitureOrderInputLeadSource = typeof FurnitureOrderInputLeadSource[keyof typeof FurnitureOrderInputLeadSource];
 
@@ -3078,6 +3119,7 @@ export const FurnitureOrderInputLeadSource = {
 
 export interface FurnitureOrderInput {
   kind: FurnitureOrderKind;
+  requestType?: FurnitureRequestType;
   /**
      * @minLength 2
      * @maxLength 120
@@ -3109,12 +3151,15 @@ export interface FurnitureOrderInput {
      */
   summary: string;
   leadSource?: FurnitureOrderInputLeadSource;
-  /** @minimum 0 */
-  totalPrice: number;
   configuration: FurnitureOrderConfiguration;
+  pricingOptions: FurniturePricingOptions;
   /** @maxItems 50 */
   items: FurnitureOrderItem[];
   consent: boolean;
+  /** @maxLength 200 */
+  companyWebsite?: string;
+  /** @maxLength 4096 */
+  captchaToken?: string;
 }
 
 export interface FurnitureOrderUpdate {
@@ -3144,6 +3189,32 @@ export interface FurnitureRuntime {
   storageMode: FurnitureRuntimeStorageMode;
   persistent: boolean;
   message: string;
+}
+
+export type FurnitureStaffRole = typeof FurnitureStaffRole[keyof typeof FurnitureStaffRole];
+
+
+export const FurnitureStaffRole = {
+  owner: 'owner',
+  manager: 'manager',
+  technologist: 'technologist',
+} as const;
+
+export interface FurnitureAuthSession {
+  publicDemo: boolean;
+  authenticated: boolean;
+  role: FurnitureStaffRole | null;
+}
+
+export interface FurnitureAuditLogEntry {
+  id: number;
+  actorId: string;
+  actorRole: FurnitureStaffRole;
+  action: string;
+  resource: string;
+  /** @nullable */
+  resourceId: string | null;
+  createdAt: string;
 }
 
 export interface FurnitureOrderTracking {
@@ -3308,6 +3379,19 @@ export interface FurnitureProduction {
   prepaymentAmount: number;
   balanceAmount: number;
   technicianComment: string;
+  notificationStatus?: FurnitureNotificationStatus;
+}
+
+export interface FurnitureInstallationChecklistItem {
+  id: string;
+  label: string;
+  checked: boolean;
+  /** @nullable */
+  checkedAt: string | null;
+}
+
+export interface FurnitureInstallationChecklist {
+  items: FurnitureInstallationChecklistItem[];
 }
 
 export interface FurnitureProductionUpdate {
@@ -3321,6 +3405,11 @@ export interface FurnitureProductionUpdate {
 }
 
 export type FurnitureMeasurementInput = FurnitureMeasurement;
+
+export interface FurnitureMeasurementPhotoInput {
+  /** @pattern ^/objects/furniture-measurements/[0-9]+/[a-f0-9-]{36}$ */
+  objectPath: string;
+}
 
 export interface FurniturePartsInput {
   /** @maxItems 100 */
@@ -3338,6 +3427,15 @@ export interface FurniturePartPlacement {
   rotated: boolean;
 }
 
+export interface FurnitureOffcutPlacement {
+  offcutId: number;
+  partId: string;
+  name: string;
+  widthMm: number;
+  heightMm: number;
+  rotated: boolean;
+}
+
 export interface FurnitureCutPlan {
   sheetWidthMm: number;
   sheetHeightMm: number;
@@ -3346,6 +3444,72 @@ export interface FurnitureCutPlan {
   wasteAreaMm2: number;
   utilizationPercent: number;
   placements: FurniturePartPlacement[];
+  offcutPlacements: FurnitureOffcutPlacement[];
+}
+
+export type FurnitureOffcutState = typeof FurnitureOffcutState[keyof typeof FurnitureOffcutState];
+
+
+export const FurnitureOffcutState = {
+  available: 'available',
+  reserved: 'reserved',
+  consumed: 'consumed',
+} as const;
+
+export interface FurnitureOffcut {
+  id: number;
+  materialId: number;
+  materialName: string;
+  widthMm: number;
+  heightMm: number;
+  state: FurnitureOffcutState;
+  /** @nullable */
+  reservedOrderId: number | null;
+  createdAt: string;
+}
+
+export interface FurnitureOffcutInput {
+  /** @minimum 1 */
+  materialId: number;
+  /**
+     * @minimum 1
+     * @maximum 2800
+     */
+  widthMm: number;
+  /**
+     * @minimum 1
+     * @maximum 2070
+     */
+  heightMm: number;
+}
+
+export type FurnitureOrderMaterialStatusState = typeof FurnitureOrderMaterialStatusState[keyof typeof FurnitureOrderMaterialStatusState];
+
+
+export const FurnitureOrderMaterialStatusState = {
+  in_stock: 'in_stock',
+  reserved: 'reserved',
+  to_purchase: 'to_purchase',
+} as const;
+
+export interface FurnitureOrderMaterialStatus {
+  materialId: number;
+  materialName: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  freeStock: number;
+  state: FurnitureOrderMaterialStatusState;
+  shortage?: number;
+}
+
+export interface FurniturePurchaseNeed {
+  materialId: number;
+  materialName: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  orderNumbers: string[];
 }
 
 export interface FurnitureClaimInput {
@@ -3631,7 +3795,12 @@ export type TrackFurnitureOrderParams = {
  * @minLength 6
  * @maxLength 40
  */
-contractNumber: string;
+contractNumber?: string;
+/**
+ * @minLength 32
+ * @maxLength 128
+ */
+token?: string;
 };
 
 export type GetFurnitureAnalyticsParams = {
